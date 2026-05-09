@@ -1,0 +1,17 @@
+{
+  "VoiceName": null,
+  "VoiceKey": null,
+  "VoiceEngine": null,
+  "Language": "zh-CN",
+  "Hotkeys": {
+    "ReadSelected": "Ctrl+Alt+R",
+    "ReadClipboard": "Ctrl+Alt+C",
+    "Stop": "Ctrl+Alt+S",
+    "Quit": "Ctrl+Alt+Q"
+  },
+  "Paths": {
+    "ConfigPath": ".\\config.json",
+    "AudioExportRoot": ".\\audio",
+    "CacheRoot": ".\\cache"
+  }
+}

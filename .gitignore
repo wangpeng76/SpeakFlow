@@ -1,0 +1,39 @@
+# Local user settings
+config.json
+config-location.json
+
+# Build artifacts
+CodexReadAloud.exe
+SpeakFlow.exe
+*.pdb
+*.dll
+build/
+bin/
+obj/
+dist/
+release/
+*.zip
+
+# Runtime and temporary files
+*.log
+*.tmp
+*.bak
+*.lnk
+*.wav
+*.mp3
+Cache/
+cache/
+audio/
+
+# Private planning files should stay outside the public repository.
+private-docs/
+docs/prototypes/
+
+# Editor and OS metadata
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+Thumbs.db
+Desktop.ini
