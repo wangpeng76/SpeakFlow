@@ -21,6 +21,8 @@ $script:LegacyAppDataConfigPath = Join-Path ([Environment]::GetFolderPath('Appli
 $script:CacheRoot = $script:DefaultCacheRoot
 $script:AudioExportRoot = $script:DefaultAudioExportRoot
 $script:ConfigPath = $script:DefaultConfigPath
+$script:ShouldSaveConfigAfterStartup = $false
+$script:ConfigPathCameFromPointer = $false
 $script:IsExiting = $false
 $script:RegisteredHotkeys = @()
 $script:CurrentState = '就绪'
@@ -39,6 +41,15 @@ $script:CurrentSoundFile = $null
 $script:CurrentMciAlias = $null
 $script:LoadingForm = $null
 $script:LoadingLabel = $null
+$script:LoadingSync = [hashtable]::Synchronized(@{
+    Visible = $false
+    Message = ''
+    Close = $false
+    Version = 0
+})
+$script:LoadingRunspace = $null
+$script:LoadingPowerShell = $null
+$script:LoadingAsyncResult = $null
 $script:EdgeTtsTrustedClientToken = '6A5AA1D4EAFF4E9FB37E23D68491D6F4'
 $script:EdgeTtsSecMsGecVersion = '1-143.0.3650.75'
 $script:EdgeTtsOutputFormat = 'audio-24khz-48kbitrate-mono-mp3'
@@ -218,6 +229,169 @@ function New-LoadingForm {
     return $form
 }
 
+function Start-LoadingThread {
+    if ($script:LoadingPowerShell -and $script:LoadingAsyncResult -and -not $script:LoadingAsyncResult.IsCompleted) {
+        return
+    }
+
+    if ($script:LoadingPowerShell) {
+        try { $script:LoadingPowerShell.Dispose() } catch {}
+        $script:LoadingPowerShell = $null
+    }
+    if ($script:LoadingRunspace) {
+        try { $script:LoadingRunspace.Close() } catch {}
+        try { $script:LoadingRunspace.Dispose() } catch {}
+        $script:LoadingRunspace = $null
+    }
+
+    $script:LoadingSync.Close = $false
+    $script:LoadingRunspace = [runspacefactory]::CreateRunspace()
+    $script:LoadingRunspace.ApartmentState = 'STA'
+    $script:LoadingRunspace.ThreadOptions = 'ReuseThread'
+    $script:LoadingRunspace.Open()
+
+    $script:LoadingPowerShell = [powershell]::Create()
+    $script:LoadingPowerShell.Runspace = $script:LoadingRunspace
+
+    $loadingScript = {
+        param($State, [string]$AppName)
+
+        Add-Type -AssemblyName System.Windows.Forms
+        Add-Type -AssemblyName System.Drawing
+        if (-not ('SpeakFlowThreadLoadingForm' -as [type])) {
+            Add-Type -ReferencedAssemblies 'System.Windows.Forms.dll' -TypeDefinition @"
+using System;
+using System.Windows.Forms;
+
+public class SpeakFlowThreadLoadingForm : Form
+{
+    protected override bool ShowWithoutActivation
+    {
+        get { return true; }
+    }
+
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            CreateParams cp = base.CreateParams;
+            cp.ExStyle |= 0x08000000 | 0x00000080;
+            return cp;
+        }
+    }
+}
+"@
+        }
+        [System.Windows.Forms.Application]::EnableVisualStyles()
+        [System.Windows.Forms.Application]::SetCompatibleTextRenderingDefault($false)
+
+        $form = [SpeakFlowThreadLoadingForm]::new()
+        $form.Text = $AppName
+        $form.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::None
+        $form.StartPosition = [System.Windows.Forms.FormStartPosition]::Manual
+        $form.ShowInTaskbar = $false
+        $form.TopMost = $true
+        $form.Size = [System.Drawing.Size]::new(360, 88)
+        $form.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#202124')
+        $form.Opacity = 0.97
+
+        $accentBar = [System.Windows.Forms.Panel]::new()
+        $accentBar.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#F0A63A')
+        $accentBar.Location = [System.Drawing.Point]::new(0, 0)
+        $accentBar.Size = [System.Drawing.Size]::new($form.Width, 3)
+        $form.Controls.Add($accentBar)
+
+        $titleLabel = [System.Windows.Forms.Label]::new()
+        $titleLabel.Text = $AppName
+        $titleLabel.AutoSize = $false
+        $titleLabel.Location = [System.Drawing.Point]::new(18, 14)
+        $titleLabel.Size = [System.Drawing.Size]::new(324, 20)
+        $titleLabel.Font = [System.Drawing.Font]::new('Segoe UI', 9.5, [System.Drawing.FontStyle]::Bold)
+        $titleLabel.ForeColor = [System.Drawing.ColorTranslator]::FromHtml('#FFFFFF')
+        $titleLabel.BackColor = $form.BackColor
+        $form.Controls.Add($titleLabel)
+
+        $messageLabel = [System.Windows.Forms.Label]::new()
+        $messageLabel.AutoSize = $false
+        $messageLabel.Location = [System.Drawing.Point]::new(18, 37)
+        $messageLabel.Size = [System.Drawing.Size]::new(324, 20)
+        $messageLabel.Font = [System.Drawing.Font]::new('Segoe UI', 9)
+        $messageLabel.ForeColor = [System.Drawing.ColorTranslator]::FromHtml('#C9D1D9')
+        $messageLabel.BackColor = $form.BackColor
+        $messageLabel.TextAlign = [System.Drawing.ContentAlignment]::MiddleLeft
+        $form.Controls.Add($messageLabel)
+
+        $progressTrack = [System.Windows.Forms.Panel]::new()
+        $progressTrack.Location = [System.Drawing.Point]::new(18, 66)
+        $progressTrack.Size = [System.Drawing.Size]::new(324, 6)
+        $progressTrack.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#34363A')
+        $form.Controls.Add($progressTrack)
+
+        $progressBar = [System.Windows.Forms.Panel]::new()
+        $progressBar.Size = [System.Drawing.Size]::new(92, 6)
+        $progressBar.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#F0A63A')
+        $progressBar.Left = -$progressBar.Width
+        $progressBar.Top = 0
+        $progressTrack.Controls.Add($progressBar)
+
+        $script:LoadingAnimationX = -$progressBar.Width
+        $script:LastLoadingVersion = -1
+
+        function Set-LoadingWindowLocation {
+            $screen = [System.Windows.Forms.Screen]::FromPoint([System.Windows.Forms.Cursor]::Position).WorkingArea
+            $x = $screen.Left + [Math]::Max(0, [Math]::Floor(($screen.Width - $form.Width) / 2))
+            $y = $screen.Top + [Math]::Max(0, [Math]::Floor(($screen.Height - $form.Height) * 0.78))
+            $form.Location = [System.Drawing.Point]::new([int]$x, [int]$y)
+        }
+
+        $timer = [System.Windows.Forms.Timer]::new()
+        $timer.Interval = 24
+        $timer.Add_Tick({
+            if ([bool]$State.Close) {
+                $timer.Stop()
+                $form.Close()
+                return
+            }
+
+            $isVisible = [bool]$State.Visible
+            if ($isVisible) {
+                if ($script:LastLoadingVersion -ne [int]$State.Version) {
+                    $messageLabel.Text = [string]$State.Message
+                    $script:LastLoadingVersion = [int]$State.Version
+                }
+                if (-not $form.Visible) {
+                    Set-LoadingWindowLocation
+                    $form.Show()
+                }
+
+                $script:LoadingAnimationX += 7
+                if ($script:LoadingAnimationX -gt $progressTrack.Width) {
+                    $script:LoadingAnimationX = -$progressBar.Width
+                }
+                $progressBar.Left = [int]$script:LoadingAnimationX
+            }
+            elseif ($form.Visible) {
+                $form.Hide()
+                $script:LoadingAnimationX = -$progressBar.Width
+                $progressBar.Left = [int]$script:LoadingAnimationX
+            }
+        })
+        $timer.Start()
+
+        $context = [System.Windows.Forms.ApplicationContext]::new()
+        $form.Add_FormClosed({
+            $timer.Stop()
+            $timer.Dispose()
+            $context.ExitThread()
+        })
+        [System.Windows.Forms.Application]::Run($context)
+        $form.Dispose()
+    }
+
+    [void]$script:LoadingPowerShell.AddScript($loadingScript).AddArgument($script:LoadingSync).AddArgument($script:AppName)
+    $script:LoadingAsyncResult = $script:LoadingPowerShell.BeginInvoke()
+}
+
 function Set-LoadingFormLocation {
     if (-not $script:LoadingForm -or $script:LoadingForm.IsDisposed) {
         return
@@ -241,7 +415,16 @@ function Show-Loading {
     }
 
     if (-not $script:LoadingForm -or $script:LoadingForm.IsDisposed) {
-        $script:LoadingForm = New-LoadingForm
+        try {
+            Start-LoadingThread
+            $script:LoadingSync.Message = $Message
+            $script:LoadingSync.Visible = $true
+            $script:LoadingSync.Version = [int]$script:LoadingSync.Version + 1
+            return
+        }
+        catch {
+            $script:LoadingForm = New-LoadingForm
+        }
     }
 
     $script:LoadingLabel.Text = $Message
@@ -257,6 +440,11 @@ function Show-Loading {
 }
 
 function Hide-Loading {
+    if ($script:LoadingSync) {
+        $script:LoadingSync.Visible = $false
+        $script:LoadingSync.Version = [int]$script:LoadingSync.Version + 1
+    }
+
     if ($script:LoadingForm -and -not $script:LoadingForm.IsDisposed -and $script:LoadingForm.Visible) {
         $script:LoadingForm.Hide()
         [System.Windows.Forms.Application]::DoEvents()
@@ -264,12 +452,40 @@ function Hide-Loading {
 }
 
 function Dispose-LoadingForm {
+    if ($script:LoadingSync) {
+        $script:LoadingSync.Visible = $false
+        $script:LoadingSync.Close = $true
+        $script:LoadingSync.Version = [int]$script:LoadingSync.Version + 1
+    }
+
+    if ($script:LoadingAsyncResult -and $script:LoadingPowerShell) {
+        try {
+            if (-not $script:LoadingAsyncResult.AsyncWaitHandle.WaitOne(1200)) {
+                $script:LoadingPowerShell.Stop()
+            }
+            else {
+                $script:LoadingPowerShell.EndInvoke($script:LoadingAsyncResult)
+            }
+        }
+        catch {}
+    }
+    if ($script:LoadingPowerShell) {
+        try { $script:LoadingPowerShell.Dispose() } catch {}
+    }
+    if ($script:LoadingRunspace) {
+        try { $script:LoadingRunspace.Close() } catch {}
+        try { $script:LoadingRunspace.Dispose() } catch {}
+    }
+
     if ($script:LoadingForm -and -not $script:LoadingForm.IsDisposed) {
         try { $script:LoadingForm.Hide() } catch {}
         try { $script:LoadingForm.Dispose() } catch {}
     }
     $script:LoadingForm = $null
     $script:LoadingLabel = $null
+    $script:LoadingRunspace = $null
+    $script:LoadingPowerShell = $null
+    $script:LoadingAsyncResult = $null
 }
 
 function Ensure-Directory {
@@ -776,17 +992,107 @@ function Resolve-AppPath {
     return [System.IO.Path]::GetFullPath($expanded)
 }
 
+function Add-ConfigReadWarning {
+    param([string]$Message)
+
+    if ([string]::IsNullOrWhiteSpace($Message)) {
+        return
+    }
+
+    if ([string]::IsNullOrWhiteSpace($script:ConfigReadWarning)) {
+        $script:ConfigReadWarning = $Message
+        return
+    }
+
+    if ($script:ConfigReadWarning.IndexOf($Message, [System.StringComparison]::OrdinalIgnoreCase) -lt 0) {
+        $script:ConfigReadWarning = "$($script:ConfigReadWarning)`n$Message"
+    }
+}
+
+function Get-FullPathSafe {
+    param([string]$Path)
+
+    if ([string]::IsNullOrWhiteSpace($Path)) {
+        return $null
+    }
+
+    try {
+        return [System.IO.Path]::GetFullPath($Path)
+    }
+    catch {
+        return $null
+    }
+}
+
+function Test-IsPathInAppRoot {
+    param([string]$Path)
+
+    $fullPath = Get-FullPathSafe -Path $Path
+    $appRoot = Get-FullPathSafe -Path $script:AppRoot
+    if (-not $fullPath -or -not $appRoot) {
+        return $false
+    }
+
+    $fullPath = $fullPath.TrimEnd([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
+    $appRoot = $appRoot.TrimEnd([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
+    if ($fullPath.Equals($appRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+        return $true
+    }
+
+    $appRootWithSlash = $appRoot + [System.IO.Path]::DirectorySeparatorChar
+    return $fullPath.StartsWith($appRootWithSlash, [System.StringComparison]::OrdinalIgnoreCase)
+}
+
+function Test-ConfiguredPathCanStay {
+    param([string]$ResolvedPath)
+
+    if ([string]::IsNullOrWhiteSpace($ResolvedPath)) {
+        return $false
+    }
+
+    if (Test-IsPathInAppRoot -Path $ResolvedPath) {
+        return $true
+    }
+
+    if (Test-Path -LiteralPath $ResolvedPath) {
+        return $true
+    }
+
+    $parent = Split-Path -Parent $ResolvedPath
+    return (-not [string]::IsNullOrWhiteSpace($parent) -and (Test-Path -LiteralPath $parent))
+}
+
+function Resolve-PortablePathSetting {
+    param(
+        [string]$ConfiguredPath,
+        [Parameter(Mandatory)][string]$DefaultPath,
+        [Parameter(Mandatory)][string]$Label
+    )
+
+    $resolvedPath = Resolve-AppPath -Path $ConfiguredPath -DefaultPath $DefaultPath
+    if (Test-ConfiguredPathCanStay -ResolvedPath $resolvedPath) {
+        return $resolvedPath
+    }
+
+    $script:ShouldSaveConfigAfterStartup = $true
+    Add-ConfigReadWarning -Message "检测到 $Label 指向其他电脑或当前不可访问的位置，已自动改用当前程序目录下的默认路径。"
+    return [System.IO.Path]::GetFullPath($DefaultPath)
+}
+
 function Resolve-ConfigPath {
     $configPath = $script:DefaultConfigPath
+    $script:ConfigPathCameFromPointer = $false
     if (Test-Path -LiteralPath $script:ConfigPointerPath) {
         try {
             $pointer = Get-Content -Raw -LiteralPath $script:ConfigPointerPath | ConvertFrom-Json
             if ($pointer -and -not [string]::IsNullOrWhiteSpace($pointer.ConfigPath)) {
-                $configPath = Resolve-AppPath -Path ([string]$pointer.ConfigPath) -DefaultPath $script:DefaultConfigPath
+                $configPath = Resolve-PortablePathSetting -ConfiguredPath ([string]$pointer.ConfigPath) -DefaultPath $script:DefaultConfigPath -Label '配置文件位置'
+                $defaultConfig = [System.IO.Path]::GetFullPath($script:DefaultConfigPath)
+                $script:ConfigPathCameFromPointer = -not $configPath.Equals($defaultConfig, [System.StringComparison]::OrdinalIgnoreCase)
             }
         }
         catch {
-            $script:ConfigReadWarning = "$($script:ConfigPointerPath) 无法读取，已改用程序目录 config.json。"
+            Add-ConfigReadWarning -Message "$($script:ConfigPointerPath) 无法读取，已改用程序目录 config.json。"
         }
     }
 
@@ -823,10 +1129,10 @@ function Apply-PathSettingsFromConfig {
 
     if ($Config -and $Config.Paths) {
         if (-not $SkipConfigPath -and -not [string]::IsNullOrWhiteSpace($Config.Paths.ConfigPath)) {
-            $script:ConfigPath = Resolve-AppPath -Path ([string]$Config.Paths.ConfigPath) -DefaultPath $script:DefaultConfigPath
+            $script:ConfigPath = Resolve-PortablePathSetting -ConfiguredPath ([string]$Config.Paths.ConfigPath) -DefaultPath $script:DefaultConfigPath -Label '配置文件路径'
         }
         if (-not [string]::IsNullOrWhiteSpace($Config.Paths.AudioExportRoot)) {
-            $script:AudioExportRoot = Resolve-AppPath -Path ([string]$Config.Paths.AudioExportRoot) -DefaultPath $script:DefaultAudioExportRoot
+            $script:AudioExportRoot = Resolve-PortablePathSetting -ConfiguredPath ([string]$Config.Paths.AudioExportRoot) -DefaultPath $script:DefaultAudioExportRoot -Label '音频保存路径'
         }
         $script:CacheRoot = $script:DefaultCacheRoot
     }
@@ -839,7 +1145,7 @@ function Read-Config {
     if (-not (Test-Path -LiteralPath $configPath) -and (Test-Path -LiteralPath $script:LegacyAppDataConfigPath)) {
         $configPath = $script:LegacyAppDataConfigPath
         $readFromLegacyAppData = $true
-        $script:ConfigReadWarning = "已从旧 AppData 配置读取设置。后续保存会写入程序目录或你设置的配置路径：$($script:ConfigPath)"
+        Add-ConfigReadWarning -Message "已从旧 AppData 配置读取设置。后续保存会写入程序目录或你设置的配置路径：$($script:ConfigPath)"
     }
 
     if (-not (Test-Path -LiteralPath $configPath)) {
@@ -855,11 +1161,20 @@ function Read-Config {
 
     try {
         $config = Get-Content -Raw -LiteralPath $configPath | ConvertFrom-Json
-        Apply-PathSettingsFromConfig -Config $config -SkipConfigPath:$readFromLegacyAppData
+        $defaultConfig = [System.IO.Path]::GetFullPath($script:DefaultConfigPath)
+        $resolvedConfigPath = [System.IO.Path]::GetFullPath($script:ConfigPath)
+        $skipConfigPathFromFile = $readFromLegacyAppData -or (-not $script:ConfigPathCameFromPointer -and $resolvedConfigPath.Equals($defaultConfig, [System.StringComparison]::OrdinalIgnoreCase))
+        if ($skipConfigPathFromFile -and $config.Paths -and -not [string]::IsNullOrWhiteSpace($config.Paths.ConfigPath)) {
+            $configuredConfigPath = Resolve-AppPath -Path ([string]$config.Paths.ConfigPath) -DefaultPath $script:DefaultConfigPath
+            if (-not $configuredConfigPath.Equals($resolvedConfigPath, [System.StringComparison]::OrdinalIgnoreCase)) {
+                $script:ShouldSaveConfigAfterStartup = $true
+            }
+        }
+        Apply-PathSettingsFromConfig -Config $config -SkipConfigPath:$skipConfigPathFromFile
         return $config
     }
     catch {
-        $script:ConfigReadWarning = "$configPath 无法读取，已使用默认语音。"
+        Add-ConfigReadWarning -Message "$configPath 无法读取，已使用默认语音。"
         return [pscustomobject]@{
             VoiceName = $null
             VoiceKey = $null
@@ -3625,6 +3940,11 @@ $script:ForegroundTimer.Add_Tick({ Update-LastExternalWindow })
 $script:ForegroundTimer.Start()
 
 $hotkeyRegistration = Register-AppHotkeys -Form $script:Form
+Ensure-Directory -Path $script:AudioExportRoot | Out-Null
+Ensure-Directory -Path $script:CacheRoot | Out-Null
+if ($script:ShouldSaveConfigAfterStartup) {
+    Save-Config
+}
 if ($script:ConfigReadWarning) {
     Show-Notice -Message $script:ConfigReadWarning -Icon Warning
 }
