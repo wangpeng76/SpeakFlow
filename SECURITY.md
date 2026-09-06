@@ -20,6 +20,8 @@ Text-to-audio export writes only to the file path selected by the user. By defau
 
 Temporary speech cache files are stored under the program directory `cache` and can be deleted safely when the tool is closed.
 
+Normal playback removes its active temporary cache after playback, cancellation or application exit. A crash or forced process termination may leave a stale cache file; SpeakFlow never treats cache files as exported audio.
+
 Private user configuration is stored under the program directory `config.json` by default. If the user customizes the configuration path, the program directory may also contain `config-location.json`, which stores only the selected configuration file path.
 
 The source repository should not store clipboard history, exported user audio, temporary Edge response audio, or private user configuration.

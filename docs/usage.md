@@ -2,13 +2,15 @@
 
 ## Start SpeakFlow
 
-After building or downloading a release package, run:
+For a normal installation, run `SpeakFlow-3.0.0-win-x64-setup.exe`. It installs for the current user without administrator permission and creates a Start menu shortcut. Alternatively, extract the portable ZIP and run:
 
 ```text
 SpeakFlow.exe
 ```
 
-The app stays in the Windows system tray. Closing the control panel hides the window but does not quit the tray app.
+The native app stays in the Windows system tray. Closing or minimizing the window hides it but does not quit. Double-click the tray icon or launch the EXE again to restore the existing instance. Use Exit in the tray menu or Ctrl+Alt+Q to quit. No PowerShell process is needed.
+
+When reading is started by a hotkey or tray action while the window is hidden, SpeakFlow displays a quiet progress panel near the bottom of the current screen. It does not take keyboard focus or appear in the taskbar, and disappears when playback begins, is stopped or finishes.
 
 ## Read Text
 
@@ -32,6 +34,8 @@ Edge online TTS does not require Microsoft Edge to be installed, but it does req
 
 The default export folder is `audio` under the app folder. You can change it in settings.
 
+Normal playback is not an export operation. SpeakFlow briefly caches the returned audio so the Windows media player can play it, then removes that cache after playback or application exit.
+
 ## Language
 
 The UI currently supports:
@@ -39,5 +43,6 @@ The UI currently supports:
 - English
 - Simplified Chinese
 - Traditional Chinese
+- Japanese
 
 The selected language is saved in `config.json`.

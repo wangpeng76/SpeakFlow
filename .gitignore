@@ -28,6 +28,7 @@ audio/
 # Private planning files should stay outside the public repository.
 private-docs/
 docs/prototypes/
+docs/superpowers/
 
 # Editor and OS metadata
 .vs/

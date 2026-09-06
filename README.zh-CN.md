@@ -1,174 +1,85 @@
-# SpeakFlow v2.0
+# SpeakFlow 3.0
 
-## 1. 结论
+SpeakFlow 是使用 C# / WPF 编写的 Windows 文字朗读软件，可朗读其他软件中的选中文字、剪贴板文字和工作台内输入的内容。它以正常 Windows EXE 运行，不会在后台启动 PowerShell、脚本窗口或浏览器。
 
-这是一个 Windows 常驻托盘文字朗读和文本转语音工具，适合日常阅读、剪贴板朗读、文本框朗读和自媒体旁白音频生成。
+## 下载
 
-本地 v2.0 目录已经按用途拆分：
+请从 [GitHub Releases](https://github.com/wangpeng76/SpeakFlow/releases) 下载发布文件：
 
-```text
-app\            直接运行的软件和运行时数据，不作为源码提交
-github-repo\    准备开源到 GitHub 的源码仓库
-private-docs\   不开源的原型、检查清单和内部资料
-```
+- `SpeakFlow-3.0.0-win-x64-setup.exe`：推荐普通用户使用的安装包。
+- `SpeakFlow-3.0.0-win-x64-portable.zip`：解压即用的绿色版。
+- `SHA256SUMS.txt`：两个发布文件的完整性校验值。
 
-HTML GUI 原型暂不进入 GitHub，因为它还不是已完整实现的产品文档。
+当前发布文件尚未进行代码签名，Windows SmartScreen 可能显示“未知发布者”。运行下载文件前，请先对照 `SHA256SUMS.txt` 验证 SHA-256。
 
-v2.0 在 v1.0 的基础上做了四件事：
+## 安装、启动与托盘
 
-- 主界面改成深色左侧导航 GUI；
-- 增加“文本框朗读”和“文本转音频文件”；
-- 默认使用绿色便携路径，配置、缓存和音频默认都保存在程序目录内。
-- 增加界面语言切换，暂时支持 English、简体中文、繁體中文。
-
-## 2. 常用功能
-
-- `朗读选中文本`：在任意应用中选中文字后触发朗读。
-- `朗读剪贴板`：朗读当前剪贴板文字。
-- `朗读文本框`：朗读工具内文本框中的文字，最多 2000 字。
-- `默认测试文字`：每次启动都会恢复一段简短介绍，方便新用户直接测试朗读。
-- `导出音频`：把文本框中的文字导出为音频文件。
-- `停止朗读`：立即停止当前朗读。
-- `语音选择`：支持 Windows 本机语音和 Edge 在线 TTS。
-- `热键设置`：支持自定义全局热键，冲突时会显示实际生效热键。
-- `开机自启`：支持当前用户启动项。
-
-默认热键：
+支持 Windows 10 2004 及以上版本和 Windows 11 x64，无需另外安装 .NET。面向普通用户推荐运行安装包：
 
 ```text
-Ctrl+Alt+R  朗读选中文本
-Ctrl+Alt+C  朗读剪贴板
-Ctrl+Alt+S  停止朗读
-Ctrl+Alt+Q  退出工具
+SpeakFlow-3.0.0-win-x64-setup.exe
 ```
 
-## 3. 语音和音频导出
+安装包只为当前用户安装到 `%LocalAppData%\Programs\SpeakFlow`，不需要管理员权限；自动创建开始菜单入口，桌面快捷方式可选。需要绿色使用时，解压 `SpeakFlow-3.0.0-win-x64-portable.zip` 即可。两种版本都包含 .NET 运行时；部分运行时组件会自动解压到系统临时目录。
 
-语音来源：
+- 最小化或关闭窗口：收起到系统托盘，朗读和快捷键继续可用。
+- 双击托盘图标：恢复窗口。
+- 托盘右键菜单或 Ctrl+Alt+Q：彻底退出。
+- 再次双击 EXE：唤回已有实例。
+- 支持调整窗口大小、最大化和高 DPI 显示。
+- 窗口隐藏时触发朗读，会在屏幕底部显示不抢焦点的安静进度提示。
 
-- Windows SAPI Desktop 语音，例如 `Microsoft Huihui Desktop`；
-- Windows OneCore 语音，例如 `Microsoft Yaoyao`、`Microsoft Kangkang`；
-- Edge 在线自然语音，例如 `Microsoft Xiaoxiao Neural`、`Microsoft Yunxi Neural`。
+## 功能
 
-Edge 在线 TTS 不要求用户电脑安装 Edge 浏览器，但需要联网访问 Microsoft 在线语音服务。公司网、校园网、防火墙、代理或地区网络策略都可能导致不可用；如果 Edge 在线 TTS 无法使用，可以切换到 Windows 本机语音作为离线回退。
+朗读工作台支持选中文本、剪贴板和文本框朗读；文本最多 2000 字。启动时提供简短测试文字。右侧选择声音，底部执行朗读、停止和导出。
 
-音频导出规则：
+语音库支持搜索及试听。SAPI、OneCore 本机语音离线运行并导出 WAV；23 个 Edge 在线语音导出 MP3。在线语音会将本次文本发送至 Microsoft，需要联网，不要求安装 Edge 浏览器。
 
-- 选择 `Edge 在线 TTS` 语音时，导出为 `MP3`；
-- 选择 Windows 本机语音时，导出为 `WAV`；
-- 默认保存目录：程序目录下的 `audio\`。
-- 可以在“设置与关于”里自定义音频保存目录。
+界面支持简体中文、繁體中文、English 和日本語。快捷键、声音和保存位置可在软件内设置。
 
-## 4. 配置路径
+默认快捷键：
 
-v2.0 默认把用户配置写在程序目录中，方便复制到其他电脑继续使用。
+| 操作 | 快捷键 |
+| --- | --- |
+| 朗读选中文本 | Ctrl+Alt+R |
+| 朗读剪贴板 | Ctrl+Alt+C |
+| 停止 | Ctrl+Alt+S |
+| 退出 | Ctrl+Alt+Q |
 
-运行时路径：
+快捷键被占用时，设置页会显示实际生效的替代组合。选区朗读会临时复制文字，并在剪贴板没有被其他操作改变时恢复原内容；遇到无法安全备份的格式会提示处理方法。
 
-```text
-用户配置：app\config.json 或构建输出目录下的 config.json
-配置指针：app\config-location.json（仅当你自定义配置文件路径时生成）
-临时缓存：app\cache\
-音频导出：app\audio\
-```
+## 便携配置
 
-如果要把配置文件或音频目录放到其他位置，可以在 GUI 的“设置与关于”页面修改路径并保存。
+默认配置 `config.json`、缓存 `cache/`、导出音频 `audio/` 均跟随 EXE 所在目录。可在设置页修改配置文件和音频目录；原有 JSON 字段和 `config-location.json` 指针兼容。保存配置时保留旧文件备份；损坏的配置不会被默认设置直接覆盖。软件不保存朗读文本或剪贴板历史。
 
-如果从之前的 v2.0 版本升级，程序会尝试读取旧 AppData 配置，但后续保存会回到程序目录或你手动设置的配置路径。
+普通朗读不会保留导出文件：在线语音返回 MP3 数据，本机语音返回 WAV 数据，播放器使用的临时缓存会在播放完成或程序退出时删除。只有用户主动点击“导出音频”才会保留文件。
 
-## 5. 启动方式
+迁移旧版时，把已有 config.json、config-location.json 和相关音频文件夹复制到新 EXE 旁；应用内路径迁移保留原配置文件。旧版源码保留作参考，不进入新版运行包。
 
-绿色版直接双击：
+## 开发
 
-```text
-app\SpeakFlow.exe
-```
-
-源码运行：
+需要 .NET 8 SDK。构建脚本使用 PowerShell，软件运行不需要。
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File ".\src\Start-SpeakFlow.ps1"
+# 开发构建：build\app\SpeakFlow.exe，需要本机 .NET 8 Desktop Runtime
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Launcher.ps1
+
+# 单文件便携构建：build\portable\SpeakFlow.exe
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Launcher.ps1 -SelfContained
+
+# 安装包、绿色 ZIP 和 SHA-256 清单（需要 Inno Setup）
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Package-Release.ps1 -Version 3.0.0
 ```
 
-后台启动：
+首次编译需要联网还原 Windows SDK 引用包。开发版要保留整个 build/app 目录的依赖文件；便携版只需 EXE 即可启动。
+
+发布前应运行：
 
 ```powershell
-".\build\app\SpeakFlow.exe" --minimized
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-ReleasePackaging.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-InstallerPackaging.ps1
+$test = Start-Process .\build\portable\SpeakFlow.exe -ArgumentList '--self-test' -WindowStyle Hidden -PassThru -Wait
+$test.ExitCode
 ```
 
-如果是在当前本地工作区中构建，输出目录会优先使用同级的 `..\app\SpeakFlow.exe`；如果是单独 clone 这个 GitHub 仓库，输出目录是 `.\build\app\SpeakFlow.exe`。
-
-## 6. 开发阶段构建
-
-重新构建 exe：
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\scripts\Build-Launcher.ps1"
-```
-
-开发测试阶段使用：
-
-```text
-build\app\SpeakFlow.exe
-```
-
-不需要每次生成 `dist\` 发布包，避免出现多份重复程序。
-
-准备 GitHub Release 或发给别人使用时，再生成绿色包：
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\scripts\Package-Release.ps1" -Version 2.0
-```
-
-生成目录：
-
-```text
-dist\SpeakFlow-2.0\
-```
-
-## 7. 可选安装
-
-v2.0 仍提供轻量安装脚本，但更推荐直接作为绿色便携程序使用。
-
-如果确实要复制成一个独立程序目录，建议指定非 C 盘路径：
-
-```text
-D:\Tools\SpeakFlow
-```
-
-安装：
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\scripts\Install-App.ps1" -InstallDir "D:\Tools\SpeakFlow"
-```
-
-卸载：
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\scripts\Uninstall-App.ps1"
-```
-
-这个安装脚本不需要管理员权限。后续如果要发布标准安装包，可以继续用 Inno Setup 或 NSIS 把同样的文件打包成安装器。
-
-## 8. 隐私边界
-
-- Windows 本机语音：默认本机处理，不发送文本到外网。
-- Edge 在线 TTS：不要求安装 Edge 浏览器，但需要联网，会把本次朗读或导出的文本发送到 Microsoft 在线语音服务。
-- Edge 在线 TTS 可能受地区网络、公司网、校园网、防火墙或代理影响；不可用时可切换到 Windows 本机语音离线使用。
-- 本工具不修改任何目标应用，不注入页面，不读取历史聊天记录。
-- 本工具不保存剪贴板历史；导出的音频文件只保存到你选择的位置。
-
-## 9. 版本目录
-
-当前项目按版本拆分：
-
-```text
-v1.0\  初代版本归档
-v2.0\  当前开发版本
-```
-
-v1.0 保留旧版本所有文件；v2.0 从 v1.0 复制后继续开发。
-
-## 10. License
-
-MIT License. See `LICENSE`.
+详见 [使用说明](docs/usage.md)、[开发说明](docs/development.md)、[发布说明](docs/release.md) 和 [隐私说明](docs/privacy.md)。项目采用 [MIT License](LICENSE)。

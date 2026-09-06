@@ -1,111 +1,96 @@
-# SpeakFlow
+# SpeakFlow 3.0
 
-SpeakFlow is a Windows tray text-to-speech utility for reading selected text, clipboard text, and typed text. It can also export typed text to an audio file, which makes it useful for daily reading and lightweight narration workflows.
+SpeakFlow is a native C# / WPF text-to-speech app for Windows. It reads selected text, clipboard text or content entered in the reading studio. The desktop application runs as a normal Windows executable—no PowerShell process, script host or browser is used at runtime.
 
 [简体中文说明](README.zh-CN.md)
 
+## Download
+
+Download release files from [GitHub Releases](https://github.com/wangpeng76/SpeakFlow/releases):
+
+- `SpeakFlow-3.0.0-win-x64-setup.exe` — recommended installer.
+- `SpeakFlow-3.0.0-win-x64-portable.zip` — portable edition.
+- `SHA256SUMS.txt` — integrity hashes for both downloads.
+
+Release binaries are currently unsigned. Windows SmartScreen may show an unknown-publisher warning; verify the SHA-256 hash before running a downloaded file.
+
 ## Features
 
-- Read selected text from any Windows application.
-- Read the current clipboard text.
-- Read text typed in the built-in text box, up to 2000 characters.
-- Start with a short default intro text so new users can test reading immediately.
-- Export typed text to audio.
-- Switch between local Windows voices and Edge online neural voices.
-- Customize global hotkeys.
-- Choose the UI language: English, Simplified Chinese, or Traditional Chinese.
-- Keep settings, cache, and exported audio in a portable app folder by default.
+- Read selected text, the clipboard or the built-in editor (up to 2,000 characters).
+- SAPI and OneCore offline voices; 23 Edge online voices.
+- Export WAV with local voices or MP3 with Edge voices.
+- Resize/maximize the graphite-and-amber interface; keyboard focus and high-DPI layout.
+- Minimize or close to tray. Double-click the tray icon to restore; exit from its menu.
+- Quiet bottom-screen progress feedback when reading is started while the window is hidden.
+- A second launch restores the existing instance.
+- Custom global hotkeys, optional startup, and English / Simplified Chinese / Traditional Chinese / Japanese UI.
+- Portable settings and audio folders, compatible with the previous JSON fields.
 
-## Default Hotkeys
+## Install or run portable
 
-```text
-Ctrl+Alt+R  Read selected text
-Ctrl+Alt+C  Read clipboard
-Ctrl+Alt+S  Stop reading
-Ctrl+Alt+Q  Quit
-```
-
-## Voice Engines
-
-- Windows SAPI Desktop voices, such as `Microsoft Huihui Desktop`.
-- Windows OneCore voices, such as `Microsoft Yaoyao` or `Microsoft Kangkang`.
-- Edge online neural voices, such as `Microsoft Xiaoxiao Neural` and `Microsoft Yunxi Neural`.
-
-Edge online TTS does not require Microsoft Edge to be installed. It does require network access to Microsoft online speech services, and availability may depend on the user's region, firewall, proxy, or organization network policy. If Edge online TTS is unavailable, local Windows voices can still be used offline.
-
-Export format:
-
-- Edge online TTS voices export MP3.
-- Windows local voices export WAV.
-
-## Repository Layout
+Use Windows 10 version 2004 or later, or Windows 11. The self-contained Windows x64 build needs no separate .NET installation:
 
 ```text
-src/                 PowerShell WinForms app and C# launcher source
-scripts/             Build, package, startup, and optional install scripts
-assets/              Runtime assets such as the app logo
-docs/                Public project documentation
-config.example.json  Safe sample configuration
+SpeakFlow-3.0.0-win-x64-setup.exe
+SpeakFlow-3.0.0-win-x64-portable.zip
 ```
 
-The HTML GUI prototype and internal planning notes are intentionally excluded from this public repository because they are not implemented product documentation.
+The per-user installer uses `%LocalAppData%\Programs\SpeakFlow`, needs no administrator permission, creates a Start menu shortcut and offers an optional desktop shortcut. The portable ZIP can be extracted anywhere writable. In both editions, config/cache/audio are created beside the app as needed. Single-file runtime components may extract to the system temporary directory.
+
+The smaller development output at `build/app` requires the .NET 8 Desktop Runtime. Copy the whole development folder, not just its EXE.
 
 ## Build
 
-Requirements:
-
-- Windows 10/11
-- Windows PowerShell 5.1
-- .NET Framework available through Windows PowerShell
-
-Build the launcher:
+Install the .NET 8 SDK for development. Windows PowerShell is used only for build scripts, never for running the app.
 
 ```powershell
+# Development build
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Launcher.ps1
+
+# Self-contained single EXE for Windows x64
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Launcher.ps1 -SelfContained
+
+# Installer, portable ZIP and SHA-256 manifest (requires Inno Setup)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Package-Release.ps1 -Version 3.0.0
 ```
 
-Build output:
+Development output stays under `build/`; release files are written to the ignored `dist/` directory. Build and packaging scripts preserve existing release outputs instead of deleting or overwriting them. The first restore needs NuGet access for Windows SDK reference packages.
 
-- In this local workspace: `..\app\SpeakFlow.exe`
-- In a standalone clone: `.\build\app\SpeakFlow.exe`
-
-Run from source:
+Run the automated checks before publishing:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File .\src\Start-SpeakFlow.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-ReleasePackaging.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-InstallerPackaging.ps1
+$test = Start-Process .\build\portable\SpeakFlow.exe -ArgumentList '--self-test' -WindowStyle Hidden -PassThru -Wait
+$test.ExitCode
 ```
 
-## Package
+## Default shortcuts
 
-Generate a portable release folder:
+| Action | Shortcut |
+| --- | --- |
+| Read selection | Ctrl+Alt+R |
+| Read clipboard | Ctrl+Alt+C |
+| Stop | Ctrl+Alt+S |
+| Exit | Ctrl+Alt+Q |
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Package-Release.ps1 -Version 2.0
-```
-
-Release output:
-
-```text
-dist\SpeakFlow-2.0\
-```
+Occupied shortcuts use the visible alternative shown on the Shortcuts page.
 
 ## Privacy
 
-- Local Windows voices process text on the local machine.
-- Edge online TTS requires internet access and sends the text being read or exported to Microsoft online speech services. It does not require Microsoft Edge to be installed.
-- Edge online TTS may be unavailable on networks that block Microsoft speech services; use local Windows voices as the offline fallback.
-- SpeakFlow does not modify target applications, inject pages, read chat history, or store clipboard history.
-- Exported audio is saved only to the path selected by the user.
+Local speech runs offline. Edge speech sends the current text to Microsoft and requires internet access, but does not require Edge to be installed. Ordinary playback uses a temporary local cache file and removes it after playback or application exit; only an explicit export keeps an audio file. SpeakFlow does not log spoken text or clipboard history. Selection reading temporarily copies text and conditionally restores the clipboard; unsupported clipboard formats cause a visible error before copying.
 
-See [docs/privacy.md](docs/privacy.md) and [SECURITY.md](SECURITY.md) for more detail.
+## Source layout
 
-## Documentation
+```text
+src/SpeakFlow.App/            Native WPF app
+src/SpeakFlow.App/Services/   Speech, configuration and Windows integration
+src/Start-SpeakFlow.ps1       Legacy v2 reference, excluded from native builds
+src/SpeakFlowLauncher.cs      Legacy launcher reference, excluded from native builds
+scripts/                     Build and packaging tools
+installer/                   Inno Setup definition and setup translations
+assets/                      Brand asset embedded in the EXE
+docs/                        Usage, development and implementation notes
+```
 
-- [Usage](docs/usage.md)
-- [Development](docs/development.md)
-- [Release](docs/release.md)
-- [Privacy](docs/privacy.md)
-
-## License
-
-MIT License. See [LICENSE](LICENSE).
+See [usage](docs/usage.md), [development](docs/development.md), [release](docs/release.md) and [privacy](docs/privacy.md). MIT License; see [LICENSE](LICENSE).

@@ -12,6 +12,7 @@ $scriptParent = Split-Path -Parent $scriptDir
 $workspaceRoot = Split-Path -Parent $scriptParent
 $siblingAppRoot = Join-Path $workspaceRoot 'app'
 $buildAppRoot = Join-Path $scriptParent 'build\app'
+$portableAppRoot = Join-Path $scriptParent 'build\portable'
 
 $sourceRoot = if (Test-Path -LiteralPath (Join-Path $scriptDir 'SpeakFlow.exe')) {
     $scriptDir
@@ -19,8 +20,8 @@ $sourceRoot = if (Test-Path -LiteralPath (Join-Path $scriptDir 'SpeakFlow.exe'))
 elseif (Test-Path -LiteralPath (Join-Path $scriptParent 'SpeakFlow.exe')) {
     $scriptParent
 }
-elseif (Test-Path -LiteralPath (Join-Path $siblingAppRoot 'SpeakFlow.exe')) {
-    $siblingAppRoot
+elseif (Test-Path -LiteralPath (Join-Path $portableAppRoot 'SpeakFlow.exe')) {
+    $portableAppRoot
 }
 elseif (Test-Path -LiteralPath (Join-Path $buildAppRoot 'SpeakFlow.exe')) {
     $buildAppRoot
@@ -53,20 +54,19 @@ if (-not (Test-Path -LiteralPath $launcher)) {
     throw "Cannot find SpeakFlow.exe. Run scripts\Build-Launcher.ps1 first."
 }
 
-$mainScript = Join-Path $resolvedSourceRoot 'Start-SpeakFlow.ps1'
-if (-not (Test-Path -LiteralPath $mainScript)) {
-    $mainScript = Join-Path $resolvedSourceRoot 'src\Start-SpeakFlow.ps1'
-}
-if (-not (Test-Path -LiteralPath $mainScript)) {
-    throw "找不到主脚本 Start-SpeakFlow.ps1。"
-}
-
 New-Item -ItemType Directory -Path $installFullPath -Force | Out-Null
 
 $copyMap = @(
-    @{ From = $launcher; To = (Join-Path $installFullPath 'SpeakFlow.exe') },
-    @{ From = $mainScript; To = (Join-Path $installFullPath 'Start-SpeakFlow.ps1') }
+    @{ From = $launcher; To = (Join-Path $installFullPath 'SpeakFlow.exe') }
 )
+
+# Framework-dependent development builds need their assemblies and runtime descriptors.
+# Self-contained single-file builds need only the EXE; never copy private config/cache/audio.
+foreach ($dependency in Get-ChildItem -LiteralPath $resolvedSourceRoot -File) {
+    if ($dependency.Extension -eq '.dll' -or $dependency.Name -like '*.deps.json' -or $dependency.Name -like '*.runtimeconfig.json') {
+        $copyMap += @{ From = $dependency.FullName; To = (Join-Path $installFullPath $dependency.Name) }
+    }
+}
 
 foreach ($name in @('README.md', 'LICENSE', 'CHANGELOG.md', 'SECURITY.md', 'config.example.json')) {
     $source = if ($projectFilesRoot) { Join-Path $projectFilesRoot $name } else { Join-Path $resolvedSourceRoot $name }

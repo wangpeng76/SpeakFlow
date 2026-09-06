@@ -1,0 +1,60 @@
+[LangOptions]
+LanguageName=简体中文
+LanguageID=$0804
+LanguageCodePage=936
+
+[Messages]
+SetupAppTitle=安装程序
+SetupWindowTitle=安装 %1
+UninstallAppTitle=卸载程序
+UninstallAppFullTitle=卸载 %1
+InformationTitle=提示
+ConfirmTitle=确认
+ErrorTitle=错误
+SetupLdrStartupMessage=即将安装 %1，是否继续？
+WindowsVersionNotSupported=当前 Windows 版本不受支持。
+OnlyOnTheseArchitectures=本程序只能安装在以下处理器架构的 Windows 上：%n%n%1
+SetupAppRunningError=检测到 %1 正在运行。%n%n请关闭程序后点击“确定”继续，或点击“取消”退出安装。
+UninstallAppRunningError=检测到 %1 正在运行。%n%n请关闭程序后点击“确定”继续，或点击“取消”退出卸载。
+ButtonBack=< 上一步(&B)
+ButtonNext=下一步(&N) >
+ButtonInstall=安装(&I)
+ButtonOK=确定
+ButtonCancel=取消
+ButtonYes=是(&Y)
+ButtonNo=否(&N)
+ButtonFinish=完成(&F)
+ButtonBrowse=浏览(&B)...
+SelectLanguageTitle=选择安装语言
+SelectLanguageLabel=请选择安装程序使用的语言。
+ClickNext=点击“下一步”继续，或点击“取消”退出。
+WelcomeLabel1=欢迎使用 [name] 安装向导
+WelcomeLabel2=安装向导将在您的电脑上安装 [name/ver]。%n%n继续前建议关闭其他正在运行的应用程序。
+WizardSelectDir=选择安装位置
+SelectDirDesc=请选择 [name] 的安装位置。
+SelectDirLabel3=程序将安装到以下文件夹。
+WizardSelectTasks=选择附加任务
+SelectTasksDesc=请选择安装时需要执行的附加任务。
+WizardReady=准备安装
+ReadyLabel1=安装向导已经准备好安装 [name]。
+ReadyLabel2a=点击“安装”开始；如需修改设置，请点击“上一步”。
+WizardInstalling=正在安装
+InstallingLabel=正在安装 [name]，请稍候。
+FinishedHeadingLabel=[name] 安装完成
+FinishedLabel=已经成功安装 [name]，可通过快捷方式启动程序。
+ClickFinish=点击“完成”退出安装向导。
+StatusClosingApplications=正在关闭相关程序...
+StatusCreateDirs=正在创建目录...
+StatusExtractFiles=正在释放文件...
+StatusCreateIcons=正在创建快捷方式...
+StatusSavingUninstall=正在保存卸载信息...
+StatusRunProgram=正在完成安装...
+ConfirmUninstall=确定要卸载 %1 吗？
+UninstallStatusLabel=正在卸载 %1，请稍候。
+UninstalledAll=%1 已成功卸载。
+
+[CustomMessages]
+AdditionalIcons=附加快捷方式：
+CreateDesktopIcon=创建桌面快捷方式(&D)
+LaunchProgram=运行 %1
+UninstallProgram=卸载 %1

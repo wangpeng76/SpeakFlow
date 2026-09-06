@@ -2,9 +2,10 @@
 
 ## Development Environment
 
-- Windows 10/11
-- Windows PowerShell 5.1
-- .NET Framework available through Windows PowerShell
+- Windows 10 2004+ / Windows 11
+- .NET 8 SDK for the native WPF application
+- Windows PowerShell 5.1 for build/packaging scripts only
+- Inno Setup 6 or 7 when building the Windows installer
 
 This project intentionally avoids Node.js, Python, AutoHotkey, and paid TTS SDK dependencies.
 
@@ -20,7 +21,9 @@ $files = @(
   ".\scripts\Install-Startup.ps1",
   ".\scripts\Uninstall-Startup.ps1",
   ".\scripts\Build-Launcher.ps1",
-  ".\scripts\Package-Release.ps1"
+  ".\scripts\Package-Release.ps1",
+  ".\scripts\Test-ReleasePackaging.ps1",
+  ".\scripts\Test-InstallerPackaging.ps1"
 )
 
 foreach ($file in $files) {
@@ -33,7 +36,7 @@ foreach ($file in $files) {
 }
 ```
 
-Build the launcher:
+Build the native app (legacy PowerShell app files are reference only):
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Launcher.ps1
@@ -47,11 +50,18 @@ Smoke test startup:
 
 Then exit the tray tool from the tray menu.
 
-Build the green release package:
+Run the native app's `--self-test` checks before submitting code changes; see
+[development.md](docs/development.md) for reports, local speech permissions and optional online testing.
+
+Build and test the local release artifacts:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Package-Release.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-ReleasePackaging.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-InstallerPackaging.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Package-Release.ps1 -Version 3.0.0
 ```
+
+Generated `build/` and `dist/` content must not be committed. Attach the installer, portable ZIP and `SHA256SUMS.txt` to a GitHub Release instead.
 
 ## Contribution Scope
 

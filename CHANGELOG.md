@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.0.0 - 2026-09-06
+
+- Replaced the PowerShell launcher runtime with a C# / WPF Windows app.
+- Added a resizable graphite/amber studio, voice search, four-language UI and persistent playback controls.
+- Minimize and close to tray; second launch restores the existing instance; explicit exit releases native resources.
+- Added quiet, non-activating bottom-screen progress feedback for hidden-window reading.
+- Ported SAPI, OneCore and all 23 Edge voices with asynchronous synthesis and cancellation.
+- Kept legacy configuration fields, portable paths, global hotkeys and WAV/MP3 export.
+- Added deterministic configuration/protocol tests, local audio and cancellation checks, and WPF theme/render checks.
+- Added a self-contained Windows x64 single-EXE build; build/package scripts preserve existing outputs and keep generated artifacts under ignored build directories.
+- Added a non-admin per-user installer, portable ZIP release, bilingual setup UI and SHA-256 manifest.
+
 ## 2.0.0 - 2026-05-08
 
 - Renamed the product to SpeakFlow for general read-aloud, clipboard reading, textbox reading, and creator-oriented text-to-audio workflows.
