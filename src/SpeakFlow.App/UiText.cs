@@ -74,6 +74,9 @@ LoadingVoices|正在加载语音…|正在載入語音…|Loading voices…|音�
 Ready|准备就绪|準備就緒|Ready when you are|準備完了
 Export|导出音频|匯出音訊|Export audio|音声を書き出す
 Play|开始朗读|開始朗讀|Read aloud|読み上げる
+PlaybackSpeed|播放速度|播放速度|Playback speed|再生速度
+PlaybackSpeedHint|立即调整朗读速度，导出音频仍为原速。|立即調整朗讀速度，匯出音訊仍為原速。|Changes reading speed immediately. Exported audio stays at its original speed.|読み上げ速度はすぐに変わります。書き出す音声は元の速度です。
+PlaybackSpeedSaveFailed|本次播放速度已生效，但未能保存；重启后可能恢复原设置|本次播放速度已生效，但未能儲存；重新啟動後可能恢復原設定|Playback speed applied for this session but could not be saved; restarting may restore the previous setting|今回の再生速度は変更されましたが、保存できませんでした。再起動後は元の設定に戻る場合があります
 Generating|正在准备朗读…|正在準備朗讀…|Preparing to read…|読み上げを準備中…
 ReadingSelection|正在读取选中文字…|正在讀取選取文字…|Reading selected text…|選択テキストを取得中…
 Playing|正在朗读|正在朗讀|Reading aloud|読み上げ中

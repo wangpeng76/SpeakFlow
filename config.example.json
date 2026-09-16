@@ -3,6 +3,7 @@
   "VoiceKey": null,
   "VoiceEngine": null,
   "Language": "zh-CN",
+  "PlaybackSpeed": 1.0,
   "Hotkeys": {
     "ReadSelected": "Ctrl+Alt+R",
     "ReadClipboard": "Ctrl+Alt+C",

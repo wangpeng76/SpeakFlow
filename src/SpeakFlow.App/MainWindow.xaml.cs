@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -9,7 +10,6 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
-using System.Windows.Media;
 using Microsoft.Win32;
 using SpeakFlow.Services;
 using Forms = System.Windows.Forms;
@@ -18,13 +18,13 @@ namespace SpeakFlow;
 
 public partial class MainWindow : Window
 {
-    private readonly SettingsStore _store = new(AppContext.BaseDirectory);
+    private readonly SettingsStore _store;
     private readonly SpeechService _speech = new();
     private AppSettings _settings = new();
     private WindowsIntegration? _windows;
     private Forms.NotifyIcon? _tray;
     private LoadingOverlayWindow? _loadingOverlay;
-    private readonly MediaPlayer _player = new();
+    private readonly WindowsAudioPlayer _player = new();
     private TaskCompletionSource? _playback;
     private CancellationTokenSource? _operation;
     private readonly List<string> _ownedAudio = new();
@@ -36,15 +36,21 @@ public partial class MainWindow : Window
     private string _page = "Read";
     private string _statusKey = "Ready";
 
-    public MainWindow()
+    public MainWindow() : this(new SettingsStore(AppContext.BaseDirectory)) { }
+
+    internal MainWindow(SettingsStore store)
     {
+        _store = store;
         InitializeComponent();
         LanguageChoice.IsEnabled = false;
+        PlaybackSpeedChoice.IsEnabled = false;
+        PlaybackSpeedChoice.ItemsSource = AppSettings.PlaybackSpeeds.Select(rate => new SpeedChoice(rate)).ToList();
+        PlaybackSpeedChoice.SelectedValue = _settings.PlaybackSpeed;
         UiText.Apply("zh-CN");
         ReadNav.IsChecked = true;
         VoiceFilter.SelectedIndex = 0;
-        _player.MediaEnded += (_, _) => _playback?.TrySetResult();
-        _player.MediaFailed += (_, e) => _playback?.TrySetException(e.ErrorException ?? new InvalidOperationException("Audio playback failed."));
+        _player.Ended += (_, _) => _playback?.TrySetResult();
+        _player.Failed += error => _playback?.TrySetException(error);
     }
 
     private async void WindowLoaded(object sender, RoutedEventArgs e) => await InitializeAsync();
@@ -67,6 +73,7 @@ public partial class MainWindow : Window
             UiText.Apply(_settings.Language);
             if (Editor.Text.Length == 0) Editor.Text = UiText.Get("Sample");
             _syncing = true;
+            PlaybackSpeedChoice.SelectedValue = _settings.PlaybackSpeed;
             foreach (ComboBoxItem item in LanguageChoice.Items)
                 if ((string)item.Tag == _settings.Language) LanguageChoice.SelectedItem = item;
             _syncing = false;
@@ -96,7 +103,7 @@ public partial class MainWindow : Window
             SetStatus("Ready");
         }
         catch (Exception ex) { if (!_exiting) Notice(UiText.Get("Failed") + ": " + ex.Message); }
-        finally { _initializing = false; LanguageChoice.IsEnabled = _initialized && !_exiting; }
+        finally { _initializing = false; PlaybackSpeedChoice.IsEnabled = LanguageChoice.IsEnabled = _initialized && !_exiting; }
     }
 
     private void InitializeTray()
@@ -123,6 +130,21 @@ public partial class MainWindow : Window
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add(UiText.Get("ReadSelected"), null, (_, _) => ReadSelected(this, new RoutedEventArgs()));
         menu.Items.Add(UiText.Get("ReadClipboard"), null, (_, _) => ReadClipboard(this, new RoutedEventArgs()));
+        var speedMenu = new Forms.ToolStripMenuItem(UiText.Get("PlaybackSpeed"))
+        {
+            ToolTipText = UiText.Get("PlaybackSpeedHint")
+        };
+        foreach (double rate in AppSettings.PlaybackSpeeds)
+        {
+            var speedItem = new Forms.ToolStripMenuItem(FormatPlaybackSpeed(rate))
+            {
+                Tag = rate,
+                Checked = _settings.PlaybackSpeed == rate
+            };
+            speedItem.Click += (_, _) => ApplyPlaybackSpeed(rate);
+            speedMenu.DropDownItems.Add(speedItem);
+        }
+        menu.Items.Add(speedMenu);
         menu.Items.Add(UiText.Get("Stop"), null, (_, _) => StopOperation());
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add(UiText.Get("Exit"), null, (_, _) => ExitApp());
@@ -175,6 +197,7 @@ public partial class MainWindow : Window
         _exiting = true;
         StopOperation();
         _windows?.Dispose();
+        _player.Dispose();
         _speech.Dispose();
         if (_loadingOverlay != null) { _loadingOverlay.Close(); _loadingOverlay = null; }
         if (_tray != null) { _tray.Visible = false; _tray.ContextMenuStrip?.Dispose(); _tray.Icon?.Dispose(); _tray.Dispose(); }
@@ -346,6 +369,7 @@ public partial class MainWindow : Window
                 operation.Token.ThrowIfCancellationRequested();
                 _playback = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 using var cancellation = operation.Token.Register(() => _playback?.TrySetCanceled(operation.Token));
+                _player.Speed = _settings.PlaybackSpeed;
                 _player.Open(new Uri(file));
                 _player.Play();
                 BusyBar.Visibility = Visibility.Collapsed;
@@ -456,6 +480,53 @@ public partial class MainWindow : Window
         try { _store.Save(_settings); } catch (Exception ex) { Notice(UiText.Get("Failed") + ": " + ex.Message); }
         RefreshVoices();
         UpdateTransport();
+    }
+
+    private void PlaybackSpeedChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_syncing || !_initialized || _exiting || PlaybackSpeedChoice.SelectedValue is not double speed) return;
+        ApplyPlaybackSpeed(speed);
+    }
+
+    private void ApplyPlaybackSpeed(double speed)
+    {
+        if (_exiting || !AppSettings.PlaybackSpeeds.Contains(speed)) return;
+        if (_settings.PlaybackSpeed == speed)
+        {
+            SyncPlaybackSpeedControls();
+            return;
+        }
+        try { _player.Speed = speed; }
+        catch (Exception ex)
+        {
+            SyncPlaybackSpeedControls();
+            Notice(UiText.Get("Failed") + ": " + ex.Message);
+            return;
+        }
+        _settings.PlaybackSpeed = speed;
+        SyncPlaybackSpeedControls();
+        try { _store.Save(_settings); }
+        catch (Exception ex) { Notice(UiText.Get("PlaybackSpeedSaveFailed") + ": " + ex.Message); }
+    }
+
+    private void SyncPlaybackSpeedControls()
+    {
+        _syncing = true;
+        PlaybackSpeedChoice.SelectedValue = _settings.PlaybackSpeed;
+        _syncing = false;
+        if (_tray?.ContextMenuStrip == null) return;
+        foreach (Forms.ToolStripMenuItem menu in _tray.ContextMenuStrip.Items.OfType<Forms.ToolStripMenuItem>())
+            foreach (Forms.ToolStripMenuItem item in menu.DropDownItems.OfType<Forms.ToolStripMenuItem>())
+                if (item.Tag is double rate) item.Checked = rate == _settings.PlaybackSpeed;
+    }
+
+    private static string FormatPlaybackSpeed(double rate) =>
+        rate.ToString("0.0#", CultureInfo.InvariantCulture) + "×";
+
+    private sealed record SpeedChoice(double Rate)
+    {
+        public string Label => FormatPlaybackSpeed(Rate);
+        public override string ToString() => Label;
     }
 
     private void RefreshSettings()

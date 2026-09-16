@@ -1,5 +1,7 @@
 # SpeakFlow 3.0
 
+Playback speed is available in the bottom bar and the system tray's right-click menu: 0.75×, 1.0×, 1.25×, 1.5×, 1.75× and 2.0×. Both controls stay synchronized. Change it while listening; your choice is remembered across launches and shared by all reading modes and voice previews. Exported audio retains its original speed.
+
 SpeakFlow is a native C# / WPF text-to-speech app for Windows. It reads selected text, clipboard text or content entered in the reading studio. The desktop application runs as a normal Windows executable—no PowerShell process, script host or browser is used at runtime.
 
 [简体中文说明](README.zh-CN.md)

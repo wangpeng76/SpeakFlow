@@ -4,6 +4,8 @@
 
 - Replaced the PowerShell launcher runtime with a C# / WPF Windows app.
 - Added a resizable graphite/amber studio, voice search, four-language UI and persistent playback controls.
+- Added persistent 0.75×–2.0× playback speed controls shared by textbox, selected-text, clipboard and voice-preview playback; exported audio remains at its original speed.
+- Added synchronized playback-speed choices to the tray menu and a compact single-row status, progress and command bar.
 - Minimize and close to tray; second launch restores the existing instance; explicit exit releases native resources.
 - Added quiet, non-activating bottom-screen progress feedback for hidden-window reading.
 - Ported SAPI, OneCore and all 23 Edge voices with asynchronous synthesis and cancellation.

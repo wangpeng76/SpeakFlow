@@ -21,6 +21,14 @@ When reading is started by a hotkey or tray action while the window is hidden, S
 
 Hotkeys can be changed in the control panel.
 
+### Playback speed
+
+Use **Playback speed** in the bottom bar on any page: 0.75×, 1.0× (default), 1.25×, 1.5×, 1.75× or 2.0×. Changes take effect during playback without restarting the text. Changes made while speech is being prepared apply when playback begins.
+
+The same six choices are available under **Playback speed** in the system tray's right-click menu. The current speed is checked, and changing it from either the window or tray immediately updates the other control.
+
+The choice is saved for the next launch and applies to typed text, selections, clipboard reading and voice previews, including reading from the tray or shortcuts. If saving fails, the speed still applies for this session and a message explains the failure. Exported WAV/MP3 files retain their original speed. Playback speed does not guarantee unchanged pitch.
+
 The text box starts with a short default intro text on each app launch so new users can test reading immediately. The clear button only clears the text for the current running session; restarting SpeakFlow restores the default intro.
 
 ## Export Audio
@@ -46,3 +54,7 @@ The UI currently supports:
 - Japanese
 
 The selected language is saved in `config.json`.
+
+## Playback verification (development)
+
+Run the test executable with `--self-test --playback-test` to add audible playback checks using fixed synthetic local speech. Adding `--online-test` also generates and checks a fixed Edge MP3 sample. These switches test live speed changes with actual audio-session output, retained position, reopening, errors, stopping, shutdown and original-speed export; normal `--self-test` does not play audio. Results and rendered layouts are saved beneath `verification/` beside the test executable.

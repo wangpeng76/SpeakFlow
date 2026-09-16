@@ -50,7 +50,8 @@ internal static class SelfTests
             }
         });
         Check("configuration roundtrip and pointer migration", () => WindowsServiceChecks.Run(Path.Combine(root, "configuration")));
-        Check("localized WPF pages and rendering", () =>
+        Check("playback speed persistence, busy controls and save failure", () => PlaybackSpeedChecks.ConfigurationAndControls(Path.Combine(root, "playback-settings")));
+        await AsyncCheck("localized WPF pages and rendering", async () =>
         {
             var window = new MainWindow();
             try
@@ -61,17 +62,30 @@ internal static class SelfTests
                 foreach (string language in new[] { "zh-CN", "zh-TW", "en-US", "ja-JP" })
                 {
                     UiText.Apply(language);
-                    foreach (string page in new[] { "ReadPage", "VoicesPage", "HotkeysPage", "SettingsPage", "OnlinePrivacy" })
+                    await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                    foreach (string page in new[] { "ReadPage", "VoicesPage", "HotkeysPage", "SettingsPage", "OnlinePrivacy", "PlaybackSpeed", "PlaybackSpeedHint", "PlaybackSpeedSaveFailed" })
                         if (UiText.Get(page) == page) throw new Exception("Missing translation " + language + ":" + page);
-                    rootElement.Measure(new Size(1180, 750));
-                    rootElement.Arrange(new Rect(0, 0, 1180, 750));
-                    rootElement.UpdateLayout();
-                    var target = new RenderTargetBitmap(1180, 750, 96, 96, PixelFormats.Pbgra32);
-                    target.Render(rootElement);
-                    var png = new PngBitmapEncoder();
-                    png.Frames.Add(BitmapFrame.Create(target));
-                    using var output = File.Create(Path.Combine(root, "studio-" + language + ".png"));
-                    png.Save(output);
+                    foreach (var size in new[] { new Size(1180, 750), new Size(960, 620) })
+                    {
+                        rootElement.Measure(size);
+                        rootElement.Arrange(new Rect(size));
+                        rootElement.UpdateLayout();
+                        foreach (FrameworkElement control in new FrameworkElement[] { window.PlaybackSpeedChoice, window.PlayButton, window.SelectedButton, window.ClipboardButton, window.ExportButton })
+                        {
+                            var bounds = control.TransformToAncestor(rootElement).TransformBounds(new Rect(control.RenderSize));
+                            if (bounds.Left < 0 || bounds.Right > size.Width + 1 || bounds.Bottom > size.Height + 1)
+                                throw new Exception($"Bottom control is clipped: {language}:{control.Name}, bounds={bounds}, size={size}");
+                        }
+                        foreach (double dpi in new[] { 96.0, 192.0 })
+                        {
+                            var target = new RenderTargetBitmap((int)(size.Width * dpi / 96), (int)(size.Height * dpi / 96), dpi, dpi, PixelFormats.Pbgra32);
+                            target.Render(rootElement);
+                            var png = new PngBitmapEncoder();
+                            png.Frames.Add(BitmapFrame.Create(target));
+                            using var output = File.Create(Path.Combine(root, $"studio-{language}-{size.Width}-{dpi}.png"));
+                            png.Save(output);
+                        }
+                    }
                 }
                 rootElement.Measure(new Size(960, 620));
                 rootElement.Arrange(new Rect(0, 0, 960, 620));
@@ -243,6 +257,8 @@ internal static class SelfTests
                 if (audio.Length <= 1000 || Encoding.ASCII.GetString(audio, 0, 4) != "RIFF" || Encoding.ASCII.GetString(audio, 8, 4) != "WAVE") throw new Exception("Invalid or empty WAV");
                 if (SpeechService.ExtensionFor(voice) != ".wav") throw new Exception("Wrong export extension");
                 await File.WriteAllBytesAsync(Path.Combine(root, engine + "-test.wav"), audio);
+                if (args.Contains("--playback-test"))
+                    await PlaybackSpeedChecks.PlaybackAsync(Path.Combine(root, engine + "-playback"), Path.Combine(root, engine + "-test.wav"));
             });
             await AsyncCheck(engine + " cancellation while generating", async () =>
             {
@@ -252,6 +268,9 @@ internal static class SelfTests
                 throw new Exception("Speech completed without honoring cancellation");
             });
         }
+        if (args.Contains("--playback-test") && voices.FirstOrDefault(v => v.Engine == "SAPI") is { } workflowVoice)
+            await AsyncCheck("reading, selection restart and original-speed export", () =>
+                PlaybackSpeedChecks.WorkflowAsync(Path.Combine(root, "reading-workflow"), workflowVoice));
         if (args.Contains("--online-test"))
         {
             var voice = voices.FirstOrDefault(v => v.Key == "Edge|zh-CN-XiaoxiaoNeural");
@@ -261,6 +280,8 @@ internal static class SelfTests
                 byte[] audio = await service.SynthesizeAsync("这是 SpeakFlow 桌面版的语音测试。", voice ?? throw new Exception("Missing test voice"), timeout.Token);
                 if (audio.Length < 1000) throw new Exception("Empty MP3");
                 await File.WriteAllBytesAsync(Path.Combine(root, "Edge-test.mp3"), audio);
+                if (args.Contains("--playback-test"))
+                    await PlaybackSpeedChecks.PlaybackAsync(Path.Combine(root, "Edge-playback"), Path.Combine(root, "Edge-test.mp3"));
             });
         }
         Directory.CreateDirectory(Path.GetDirectoryName(reportPath)!);

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -6,6 +7,8 @@ namespace SpeakFlow.Services;
 
 public sealed class AppSettings
 {
+    internal static IReadOnlyList<double> PlaybackSpeeds { get; } = Array.AsReadOnly(new[] { 0.75, 1.0, 1.25, 1.5, 1.75, 2.0 });
+    public double PlaybackSpeed { get; set; } = 1.0;
     public string? VoiceName { get; set; }
     public string? VoiceKey { get; set; }
     public string? VoiceEngine { get; set; }

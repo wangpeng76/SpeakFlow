@@ -275,6 +275,7 @@ public sealed class SettingsStore
 
     private static void NormalizeDefaults(AppSettings settings)
     {
+        if (!AppSettings.PlaybackSpeeds.Contains(settings.PlaybackSpeed)) settings.PlaybackSpeed = 1.0;
         if (string.IsNullOrWhiteSpace(settings.Language)) settings.Language = "zh-CN";
         settings.Paths ??= new();
         var hotkeys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -302,9 +303,17 @@ public sealed class SettingsStore
     {
         var settings = ParseSettings("{\"VoiceName\":\"test\",\"Hotkeys\":null,\"Paths\":null,\"Extra\":42}");
         NormalizeDefaults(settings);
-        if (settings.Language != "zh-CN" || settings.Hotkeys.Count != 4 || settings.Paths is null ||
+        if (settings.PlaybackSpeed != 1.0 || settings.Language != "zh-CN" || settings.Hotkeys.Count != 4 || settings.Paths is null ||
             !JsonSerializer.Serialize(settings, JsonOptions).Contains("\"Extra\""))
             throw new InvalidOperationException("Legacy configuration self-test failed.");
+        foreach (double rate in AppSettings.PlaybackSpeeds.Concat(new[] { -1.0, 0.0, 1.1, 3.0, double.MaxValue }))
+        {
+            var parsed = ParseSettings(JsonSerializer.Serialize(new { PlaybackSpeed = rate, Extra = 42 }));
+            NormalizeDefaults(parsed);
+            double expected = AppSettings.PlaybackSpeeds.Contains(rate) ? rate : 1.0;
+            if (parsed.PlaybackSpeed != expected || parsed.AdditionalData?["Extra"].GetInt32() != 42)
+                throw new InvalidOperationException("Playback speed configuration normalization failed.");
+        }
         if (ParsePointer("{\"ConfigPath\":\".\\\\settings.json\",\"UpdatedAt\":\"2026-09-06T12:00:00\"}").ConfigPath != @".\settings.json")
             throw new InvalidOperationException("Pointer self-test failed.");
         foreach (var invalid in new[] { "null", "[]", "{", "{\"Hotkeys\":false}" })

@@ -40,7 +40,25 @@
         </StackPanel></ScrollViewer>
       </Grid>
       <Border x:Name="NoticeBar" Grid.Row="2" Visibility="Collapsed" Background="#3B2D22" CornerRadius="8" Margin="30,0,30,16" Padding="14,10"><DockPanel><Button Content="&#xE711;" FontFamily="Segoe MDL2 Assets" Style="{StaticResource Quiet}" DockPanel.Dock="Right" Click="DismissNotice" Padding="8,4" MinHeight="26"/><TextBlock x:Name="NoticeText" Foreground="#F1CCA0" FontSize="12"/></DockPanel></Border>
-      <Border Grid.Row="3" Background="#1D1E1F" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="30,18"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel VerticalAlignment="Center" Margin="0,0,14,0"><TextBlock x:Name="CurrentVoiceText" Text="{DynamicResource LoadingVoices}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/><StackPanel Orientation="Horizontal" Margin="0,6,0,0"><Ellipse Width="6" Height="6" Fill="{StaticResource Amber}" Margin="0,0,8,0"/><TextBlock x:Name="StatusText" Text="{DynamicResource Ready}" Style="{StaticResource MutedText}"/></StackPanel><ProgressBar x:Name="BusyBar" Height="2" IsIndeterminate="True" Visibility="Collapsed" Margin="0,8,0,0" Foreground="{StaticResource Amber}" Background="#383129" BorderThickness="0"/></StackPanel><StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><Button x:Name="SelectedButton" Content="{DynamicResource ReadSelected}" Click="ReadSelected" FontSize="12" Margin="0,0,8,0" Padding="12,10"/><Button x:Name="ClipboardButton" Content="{DynamicResource ReadClipboard}" Click="ReadClipboard" FontSize="12" Margin="0,0,8,0" Padding="12,10"/><Button x:Name="ExportButton" Content="{DynamicResource Export}" Click="ExportAudio" Margin="0,0,10,0" Padding="16,11"/><Button x:Name="PlayButton" Style="{StaticResource Primary}" Click="PlayOrStop" Padding="18,11" MinWidth="124"><Grid><StackPanel x:Name="PlayButtonContent" Orientation="Horizontal"><TextBlock Text="&#xE768;" Style="{StaticResource Icon}" FontSize="14"/><TextBlock Text="{DynamicResource Play}" Margin="9,0,0,0"/></StackPanel><TextBlock x:Name="StopButtonContent" Text="{DynamicResource Stop}" HorizontalAlignment="Center" Visibility="Collapsed"/></Grid></Button></StackPanel></Grid></Border>
+      <Border Grid.Row="3" Background="#1D1E1F" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="24,10">
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <Grid VerticalAlignment="Center" Margin="0,0,16,0">
+            <Grid.ToolTip><TextBlock x:Name="CurrentVoiceText" Text="{DynamicResource LoadingVoices}"/></Grid.ToolTip>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Ellipse Width="6" Height="6" Fill="{StaticResource Amber}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" x:Name="StatusText" Text="{DynamicResource Ready}" Style="{StaticResource MutedText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+            <ProgressBar Grid.Column="2" x:Name="BusyBar" Width="56" Height="3" IsIndeterminate="True" Visibility="Collapsed" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Amber}" Background="#383129" BorderThickness="0"/>
+          </Grid>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <ComboBox x:Name="PlaybackSpeedChoice" Width="88" Margin="0,0,8,0" DisplayMemberPath="Label" SelectedValuePath="Rate" SelectionChanged="PlaybackSpeedChanged" ToolTip="{DynamicResource PlaybackSpeedHint}" AutomationProperties.Name="{DynamicResource PlaybackSpeed}" AutomationProperties.HelpText="{DynamicResource PlaybackSpeedHint}"/>
+            <Button x:Name="SelectedButton" Content="{DynamicResource ReadSelected}" Click="ReadSelected" FontSize="12" Margin="0,0,8,0" Padding="8,10"/>
+            <Button x:Name="ClipboardButton" Content="{DynamicResource ReadClipboard}" Click="ReadClipboard" FontSize="12" Margin="0,0,8,0" Padding="8,10"/>
+            <Button x:Name="ExportButton" Content="{DynamicResource Export}" Click="ExportAudio" FontSize="12" Margin="0,0,8,0" Padding="10,10"/>
+            <Button x:Name="PlayButton" Style="{StaticResource Primary}" Click="PlayOrStop" FontSize="12" Padding="12,10" MinWidth="104"><Grid><StackPanel x:Name="PlayButtonContent" Orientation="Horizontal"><TextBlock Text="&#xE768;" Style="{StaticResource Icon}" FontSize="14"/><TextBlock Text="{DynamicResource Play}" Margin="9,0,0,0"/></StackPanel><TextBlock x:Name="StopButtonContent" Text="{DynamicResource Stop}" HorizontalAlignment="Center" Visibility="Collapsed"/></Grid></Button>
+          </StackPanel>
+        </Grid>
+      </Border>
     </Grid>
   </Grid>
 </Window>

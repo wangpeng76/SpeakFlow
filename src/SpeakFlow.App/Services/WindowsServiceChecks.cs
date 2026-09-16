@@ -31,11 +31,12 @@ public static class WindowsServiceChecks
         settings.VoiceKey = "Synthetic key";
         settings.VoiceEngine = "SAPI";
         settings.Language = "en-US";
+        settings.PlaybackSpeed = 1.75;
         settings.Hotkeys["ReadSelected"] = "Ctrl+Shift+R";
         store.Save(settings);
         var loaded = NewStore(roundTripRoot).Load();
         Check(loaded.VoiceName == settings.VoiceName && loaded.VoiceKey == settings.VoiceKey &&
-              loaded.VoiceEngine == settings.VoiceEngine && loaded.Language == "en-US" &&
+              loaded.VoiceEngine == settings.VoiceEngine && loaded.Language == "en-US" && loaded.PlaybackSpeed == 1.75 &&
               loaded.Hotkeys["ReadSelected"] == "Ctrl+Shift+R", "Configuration round trip lost settings.");
         Check(loaded.Paths.ConfigPath == @".\config.json" && loaded.Paths.CacheRoot == @".\cache",
             "Default paths must serialize relative to the app root.");
