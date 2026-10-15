@@ -20,10 +20,30 @@ internal static class SelfTests
 {
     internal static async Task<int> RunAsync(string[] args)
     {
-        int reportIndex = Array.IndexOf(args, "--report");
-        string root = Path.Combine(AppContext.BaseDirectory, "verification", DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
-        Directory.CreateDirectory(root);
-        string reportPath = reportIndex >= 0 && reportIndex + 1 < args.Length ? Path.GetFullPath(args[reportIndex + 1]) : Path.Combine(root, "results.json");
+        string root;
+        string reportPath;
+        try
+        {
+            string? artifacts = PathOption(args, "--artifacts-dir");
+            string? report = PathOption(args, "--report");
+            root = artifacts == null
+                ? Path.Combine(AppContext.BaseDirectory, "verification", DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"))
+                : Path.GetFullPath(artifacts);
+            reportPath = report == null ? Path.Combine(root, "results.json") : Path.GetFullPath(report);
+            if (artifacts != null)
+            {
+                if (File.Exists(root) || (Directory.Exists(root) && Directory.EnumerateFileSystemEntries(root).Any()))
+                    throw new IOException($"Test artifacts directory is not empty; existing files were preserved. Confirm cleanup before retrying: {root}");
+                if (File.Exists(reportPath))
+                    throw new IOException($"Test report already exists; existing file was preserved: {reportPath}");
+            }
+            Directory.CreateDirectory(root);
+        }
+        catch (Exception ex) when (ex is ArgumentException || ex is IOException || ex is UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 1;
+        }
         var checks = new List<object>();
         int failures = 0;
         void Check(string name, Action action)
@@ -273,20 +293,40 @@ internal static class SelfTests
                 PlaybackSpeedChecks.WorkflowAsync(Path.Combine(root, "reading-workflow"), workflowVoice));
         if (args.Contains("--online-test"))
         {
-            var voice = voices.FirstOrDefault(v => v.Key == "Edge|zh-CN-XiaoxiaoNeural");
-            await AsyncCheck("Edge synthetic text MP3", async () =>
+            foreach (var sample in new[]
             {
-                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(35));
-                byte[] audio = await service.SynthesizeAsync("这是 SpeakFlow 桌面版的语音测试。", voice ?? throw new Exception("Missing test voice"), timeout.Token);
-                if (audio.Length < 1000) throw new Exception("Empty MP3");
-                await File.WriteAllBytesAsync(Path.Combine(root, "Edge-test.mp3"), audio);
-                if (args.Contains("--playback-test"))
-                    await PlaybackSpeedChecks.PlaybackAsync(Path.Combine(root, "Edge-playback"), Path.Combine(root, "Edge-test.mp3"));
-            });
+                (Id: "zh-CN-XiaoxiaoNeural", Text: "这是 SpeakFlow 桌面版的语音测试。", File: "Edge-test.mp3"),
+                (Id: "zh-CN-YunxiNeural", Text: "这是 SpeakFlow 桌面版的语音测试。", File: "Edge-Yunxi-test.mp3"),
+                (Id: "en-US-AriaNeural", Text: "This is a SpeakFlow desktop speech test.", File: "Edge-Aria-test.mp3")
+            })
+            {
+                var voice = voices.FirstOrDefault(v => v.Key == $"Edge|{sample.Id}");
+                await AsyncCheck($"Edge {sample.Id} synthetic text MP3", async () =>
+                {
+                    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(35));
+                    byte[] audio = await service.SynthesizeAsync(sample.Text, voice ?? throw new Exception("Missing test voice"), timeout.Token);
+                    if (audio.Length < 1000) throw new Exception("Empty MP3");
+                    var audioPath = Path.Combine(root, sample.File);
+                    await File.WriteAllBytesAsync(audioPath, audio);
+                    if (args.Contains("--playback-test"))
+                        await PlaybackSpeedChecks.PlaybackAsync(Path.Combine(root, $"Edge-playback-{sample.Id}"), audioPath);
+                });
+            }
         }
         Directory.CreateDirectory(Path.GetDirectoryName(reportPath)!);
         await File.WriteAllTextAsync(reportPath, JsonSerializer.Serialize(new { failures, artifacts = root, checks }, new JsonSerializerOptions { WriteIndented = true }));
         return failures == 0 ? 0 : 1;
+    }
+
+    private static string? PathOption(string[] args, string option)
+    {
+        int index = Array.IndexOf(args, option);
+        if (index < 0) return null;
+        if (index + 1 >= args.Length || string.IsNullOrWhiteSpace(args[index + 1]) || args[index + 1].StartsWith("--", StringComparison.Ordinal))
+            throw new ArgumentException($"{option} requires a directory/file path.");
+        if (Array.LastIndexOf(args, option) != index)
+            throw new ArgumentException($"{option} may only be specified once.");
+        return args[index + 1];
     }
 
     private static IEnumerable<DependencyObject> Descendants(DependencyObject root)

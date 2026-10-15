@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'SpeakFlow.App'">
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$(MSBuildThisFileDirectory)build\cache</ArtifactsPath>
+  </PropertyGroup>
+  <!-- Keep the established development launch path; SDK pivots isolate Debug and RID builds. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'SpeakFlow.App' and '$(Configuration)' == 'Release' and '$(RuntimeIdentifier)' == ''">
+    <OutputPath>$(MSBuildThisFileDirectory)build\app\</OutputPath>
+  </PropertyGroup>
+</Project>

@@ -46,7 +46,7 @@ The smaller development output at `build/app` requires the .NET 8 Desktop Runtim
 Install the .NET 8 SDK for development. Windows PowerShell is used only for build scripts, never for running the app.
 
 ```powershell
-# Development build
+# Incremental development build (no publishing)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Launcher.ps1
 
 # Self-contained single EXE for Windows x64
@@ -56,14 +56,25 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Launcher
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Package-Release.ps1 -Version 3.0.0
 ```
 
-Development output stays under `build/`; release files are written to the ignored `dist/` directory. Build and packaging scripts preserve existing release outputs instead of deleting or overwriting them. The first restore needs NuGet access for Windows SDK reference packages.
+Development output stays at `build/app`; fixed SDK caches stay in `build/cache`, outside `src`. Only explicit self-contained or release commands publish full packages to `build/portable` or the ignored `dist/` directory. The first restore needs NuGet access for Windows SDK reference packages. Do not run `clean` or create timestamped full builds for ordinary edits.
+
+Run offline development checks without making a portable package:
+
+```powershell
+$artifacts = Join-Path $PWD 'build\verification\current'
+$test = Start-Process .\build\app\SpeakFlow.exe -ArgumentList "--self-test --artifacts-dir `"$artifacts`"" -WindowStyle Hidden -PassThru -Wait
+$test.ExitCode
+```
+
+Test directories must be empty; existing evidence is preserved. Inspect cleanup candidates with `scripts/Get-BuildArtifactInventory.ps1`; see [build artifact governance](docs/build-artifacts.md). No script automatically deletes old outputs.
 
 Run the automated checks before publishing:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-ReleasePackaging.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-InstallerPackaging.ps1
-$test = Start-Process .\build\portable\SpeakFlow.exe -ArgumentList '--self-test' -WindowStyle Hidden -PassThru -Wait
+$artifacts = Join-Path $PWD 'build\verification\current'
+$test = Start-Process .\build\portable\SpeakFlow.exe -ArgumentList "--self-test --artifacts-dir `"$artifacts`"" -WindowStyle Hidden -PassThru -Wait
 $test.ExitCode
 ```
 

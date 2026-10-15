@@ -7,19 +7,23 @@ Windows 10 2004+ / Windows 11, .NET 8 SDK. Target: net8.0-windows10.0.19041.0. W
 ## Native build
 
 ```powershell
-dotnet build .\src\SpeakFlow.App\SpeakFlow.App.csproj -c Release
+# Daily incremental build
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Launcher.ps1
+# Optional direct SDK build, using the same Release output
+dotnet.exe build .\src\SpeakFlow.App\SpeakFlow.App.csproj -c Release
+# Only when a complete portable deliverable is requested
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Launcher.ps1 -SelfContained
 ```
 
-build/app is a framework-dependent development output. build/portable is a Windows x64 self-contained single EXE. Scripts no longer select sibling app directories or delete old outputs.
+`build/app` is the fixed framework-dependent Release development output. SDK build/restore caches use `build/cache`, with separate Debug and RID pivots. `src` contains no new build output. The default script uses `build`, not `publish`, and reuses the generated icon until its source changes. `build/portable` is a Windows x64 self-contained single EXE, generated only on explicit request. Do not clean caches or produce new full packages for ordinary edits.
 
 ## Automated checks
 
-Run the executable with --self-test. It exits with code 0 on success and 1 on failure, writing results.json and synthetic fixtures beneath verification/<timestamp> beside the executable. --report <absolute-path> selects a report file. --online-test adds a fixed synthetic Edge request; ordinary self-tests are offline.
+Run the development executable with `--self-test --artifacts-dir <path>`. It exits with code 0 on success and 1 on failure, writing `results.json` and all synthetic fixtures into that directory. An explicit directory must be empty; non-empty directories and existing explicit reports are preserved and cause exit 1. `--report <path>` still selects the report file without changing the fixture directory. Without `--artifacts-dir`, the original `verification/<timestamp>` behavior beside the executable remains supported. `--online-test` adds fixed synthetic Edge requests; ordinary self-tests are offline.
 
 ```powershell
-$test = Start-Process .\build\portable\SpeakFlow.exe -ArgumentList '--self-test' -WindowStyle Hidden -PassThru -Wait
+$artifacts = Join-Path $PWD 'build\verification\current'
+$test = Start-Process .\build\app\SpeakFlow.exe -ArgumentList "--self-test --artifacts-dir `"$artifacts`"" -WindowStyle Hidden -PassThru -Wait
 $test.ExitCode
 ```
 
@@ -32,7 +36,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-ReleasePa
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-InstallerPackaging.ps1
 ```
 
-These tests use unique directories under `build/` and never overwrite an existing release.
+These manual release-only checks use fixed `build/verification/packaging/portable` and `installer` directories, and refuse non-empty outputs before invoking packaging. They do not rebuild the portable EXE, overwrite a release, or belong in the daily incremental loop.
+
+See [build artifact governance](build-artifacts.md) for read-only inventory, evidence retention and exact-path cleanup confirmation. Runtime configuration, exported audio and runtime caches are not disposable build caches.
 
 ## Desktop smoke checks
 

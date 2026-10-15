@@ -4,8 +4,10 @@
 
 ## 交付物
 
+以下文件及哈希记录的是 2026-09-16 交付。2026-10-13 治理后的当前开发入口为 `build/app/SpeakFlow.exe`；本轮未重建便携程序或发布包，不应将历史交付认作包含最新修复的程序。
+
 - 源码：`src/SpeakFlow.App/`，C# / WPF，Windows GUI 子系统。
-- 推荐运行：`build/portable/SpeakFlow.exe`，包含运行时，单文件 78,496,624 字节（约 74.9 MiB）。
+- 当时便携交付：`build/portable/SpeakFlow.exe`，包含运行时，单文件 78,496,624 字节（约 74.9 MiB）。
 - SHA-256：`1C0B6E77C5EA4AF5B1CFB558931F17DE9F8DC8532A8B00DE73FD5256562A182B`。
 - 开发输出：`build/app/`，需保留同目录依赖并安装 .NET 8 Desktop Runtime。
 - 原 PowerShell 与启动器源码保留作参考，不参与新版运行。
@@ -17,7 +19,7 @@
 
 最终便携构建成功，无编译错误。由于受限网络无法访问 NuGet 漏洞数据源，构建显示 `NU1900` 审计警告；项目依赖还原和发布均成功。
 
-从暂存发布包运行 `--self-test --online-test --playback-test`：退出码 0，18 项 PASS，0 FAIL。报告：`build/release-staging-20260916-3.0.0-r2/release-full-test.json`。
+从暂存发布包运行 `--self-test --online-test --playback-test`：退出码 0，18 项 PASS，0 FAIL。报告现保存在 `build/verification/history/build/release-staging-20260916-3.0.0-r2/release-full-test.json`；原报告内容未改写。
 
 发布打包测试已验证真实 ZIP 和 Inno Setup 编译流程。绿色包包含 7 个公开文件，不包含 `config.json`、`cache/` 或 `audio/`；包内 EXE 与上述便携 EXE 哈希一致。安装包由 Inno Setup 6.7.3 成功编译，中英文语言资源均加载成功。
 

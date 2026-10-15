@@ -12,6 +12,7 @@ bin/
 obj/
 dist/
 release/
+.trash/
 *.zip
 
 # Runtime and temporary files

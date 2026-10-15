@@ -4,8 +4,13 @@ param()
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSCommandPath)
-$version = '3.0.0-test-' + [DateTime]::UtcNow.ToString('yyyyMMddHHmmssfff')
-$outputRoot = Join-Path $repoRoot (Join-Path 'build\installer-tests' $version)
+$version = '3.0.0-test'
+$outputRoot = Join-Path $repoRoot 'build\verification\packaging\installer'
+if ((Test-Path -LiteralPath $outputRoot) -and
+    (-not (Test-Path -LiteralPath $outputRoot -PathType Container) -or
+     @(Get-ChildItem -LiteralPath $outputRoot -Force).Count -gt 0)) {
+    throw "Test output is not empty; existing files were preserved. Confirm cleanup of this exact path before retrying: $outputRoot"
+}
 $packageScript = Join-Path $repoRoot 'scripts\Package-Release.ps1'
 
 & $packageScript -Version $version -OutputRoot $outputRoot -SkipBuild

@@ -3,6 +3,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Net;
 using System.Net.WebSockets;
 using System.Security;
 using System.Security.Cryptography;
@@ -16,7 +17,7 @@ namespace SpeakFlow.Services;
 
 internal static class EdgeSpeechClient
 {
-    // Protocol identity preserved from Start-SpeakFlow.ps1. Keep these values in sync as a set.
+    // Keep the client identity values in sync as a set for the Edge speech protocol.
     internal const string TrustedClientToken = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
     internal const string SecMsGecVersion = "1-143.0.3650.75";
     internal const string OutputFormat = "audio-24khz-48kbitrate-mono-mp3";
@@ -68,29 +69,11 @@ internal static class EdgeSpeechClient
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromMinutes(2));
-        using var socket = new ClientWebSocket();
-        socket.Options.SetRequestHeader("Origin", Origin);
-        socket.Options.SetRequestHeader("User-Agent", UserAgent);
-        socket.Options.SetRequestHeader("Accept-Language", "en-US,en;q=0.9");
-        socket.Options.SetRequestHeader("Pragma", "no-cache");
-        socket.Options.SetRequestHeader("Cache-Control", "no-cache");
-        var muid = Guid.NewGuid().ToString("N").ToUpperInvariant();
-        socket.Options.SetRequestHeader("Cookie", $"muid={muid};");
-        var uri = new Uri("wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1"
-            + $"?TrustedClientToken={TrustedClientToken}&ConnectionId={requestId}"
-            + $"&Sec-MS-GEC={CreateSecMsGec(timestamp)}&Sec-MS-GEC-Version={SecMsGecVersion}");
+        ClientWebSocket? socket = null;
 
         try
         {
-            using (var connectTimeout = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token))
-            {
-                connectTimeout.CancelAfter(TimeSpan.FromSeconds(20));
-                try { await socket.ConnectAsync(uri, connectTimeout.Token).ConfigureAwait(false); }
-                catch (OperationCanceledException exception) when (!token.IsCancellationRequested)
-                {
-                    throw new TimeoutException("连接 Edge 在线语音服务超时。", exception);
-                }
-            }
+            socket = await ConnectAsync(requestId, timeout.Token).ConfigureAwait(false);
 
             var config = "{\"context\":{\"synthesis\":{\"audio\":{\"metadataoptions\":{\"sentenceBoundaryEnabled\":\"false\",\"wordBoundaryEnabled\":\"false\"},\"outputFormat\":\""
                 + OutputFormat + "\"}}}}";
@@ -127,8 +110,73 @@ internal static class EdgeSpeechClient
         finally
         {
             // Disposal aborts pending network I/O; do not await an unbounded close handshake.
-            socket.Abort();
+            socket?.Abort();
+            socket?.Dispose();
         }
+    }
+
+    private static async Task<ClientWebSocket> ConnectAsync(string requestId, CancellationToken token)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            var socket = new ClientWebSocket();
+            socket.Options.CollectHttpResponseDetails = true;
+            socket.Options.SetRequestHeader("Origin", Origin);
+            socket.Options.SetRequestHeader("User-Agent", UserAgent);
+            socket.Options.SetRequestHeader("Accept-Language", "en-US,en;q=0.9");
+            socket.Options.SetRequestHeader("Pragma", "no-cache");
+            socket.Options.SetRequestHeader("Cache-Control", "no-cache");
+            var muid = Guid.NewGuid().ToString("N").ToUpperInvariant();
+            socket.Options.SetRequestHeader("Cookie", $"muid={muid};");
+            var uri = new Uri("wss://api.msedgeservices.com/tts/cognitiveservices/websocket/v1"
+                + $"?Ocp-Apim-Subscription-Key={TrustedClientToken}&ConnectionId={requestId}"
+                + $"&Sec-MS-GEC={CreateSecMsGec(DateTimeOffset.UtcNow)}&Sec-MS-GEC-Version={SecMsGecVersion}");
+
+            try
+            {
+                using (var connectTimeout = CancellationTokenSource.CreateLinkedTokenSource(token))
+                {
+                    connectTimeout.CancelAfter(TimeSpan.FromSeconds(20));
+                    try { await socket.ConnectAsync(uri, connectTimeout.Token).ConfigureAwait(false); }
+                    catch (OperationCanceledException exception) when (!token.IsCancellationRequested)
+                    {
+                        throw new TimeoutException("连接 Edge 在线语音服务超时。", exception);
+                    }
+                }
+
+                return socket;
+            }
+            catch (WebSocketException exception) when (socket.HttpStatusCode == HttpStatusCode.TooManyRequests)
+            {
+                var delay = GetRetryDelay(null, attempt, DateTimeOffset.UtcNow);
+                if (socket.HttpResponseHeaders?.TryGetValue("Retry-After", out var values) == true)
+                {
+                    foreach (var value in values)
+                    {
+                        delay = GetRetryDelay(value, attempt, DateTimeOffset.UtcNow);
+                        break;
+                    }
+                }
+                socket.Dispose();
+                if (attempt >= 2 || delay > TimeSpan.FromSeconds(30))
+                    throw new InvalidOperationException("Edge 在线语音服务暂时限流（HTTP 429），请稍后重试。", exception);
+                await Task.Delay(delay, token).ConfigureAwait(false);
+            }
+            catch
+            {
+                socket.Dispose();
+                throw;
+            }
+        }
+    }
+
+    internal static TimeSpan GetRetryDelay(string? retryAfter, int attempt, DateTimeOffset timestamp)
+    {
+        if (int.TryParse(retryAfter, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) && seconds >= 0)
+            return TimeSpan.FromSeconds(seconds);
+        if (DateTimeOffset.TryParse(retryAfter, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var date))
+            return date > timestamp ? date - timestamp : TimeSpan.Zero;
+        return TimeSpan.FromSeconds(2 * (attempt + 1));
     }
 
     internal static string CreateSecMsGec(DateTimeOffset timestamp)
@@ -294,6 +342,12 @@ internal static class EdgeSpeechClient
         Require(Voices[6].Name == "zh-CN-liaoning-XiaobeiNeural");
         Require(Voices[6].DisplayName == "Microsoft Xiaobei Neural (zh-CN-liaoning, Edge在线)");
         var timestamp = DateTimeOffset.FromUnixTimeSeconds(0);
+        Require(GetRetryDelay("0", 0, timestamp) == TimeSpan.Zero);
+        Require(GetRetryDelay("5", 0, timestamp) == TimeSpan.FromSeconds(5));
+        Require(GetRetryDelay("Thu, 01 Jan 1970 00:00:10 GMT", 0, timestamp) == TimeSpan.FromSeconds(10));
+        Require(GetRetryDelay("invalid", 0, timestamp) == TimeSpan.FromSeconds(2));
+        Require(GetRetryDelay(null, 1, timestamp) == TimeSpan.FromSeconds(4));
+        Require(GetRetryDelay("-1", 0, timestamp) == TimeSpan.FromSeconds(2));
         Require(CreateSecMsGec(timestamp) == Convert.ToHexString(SHA256.HashData(Encoding.ASCII.GetBytes(
             "116444736000000000" + TrustedClientToken))));
         Require(CreateSecMsGec(timestamp) == CreateSecMsGec(timestamp.AddSeconds(299)));

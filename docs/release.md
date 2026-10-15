@@ -18,6 +18,8 @@ The executable can run alone on Windows 10 2004+ or Windows 11 without a separat
 
 Before sharing, run `scripts/Test-ReleasePackaging.ps1`, `scripts/Test-InstallerPackaging.ps1` and `--self-test` on the portable EXE. Verify desktop/tray operations on a clean Windows user profile. Online smoke testing is opt-in with `--online-test`. Check code signing/SmartScreen behavior on the receiving machine; a local build is not signed.
 
+Packaging is an explicit delivery step, not a daily development build. Packaging tests use fixed `build/verification/packaging/portable` and `installer` directories and refuse non-empty outputs; preserve evidence and obtain exact-path cleanup confirmation before reusing them. Both tests use the already-built `build/portable/SpeakFlow.exe`, so first ensure it is the intended release build. No cleanup occurs automatically.
+
 Generating a local package does not upload or publish it. GitHub release publication requires separate authorization. Generated files remain excluded from the source branch.
 
 ## GitHub release checklist

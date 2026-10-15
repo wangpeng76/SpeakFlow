@@ -2,6 +2,8 @@
 
 ## 3.0.0 - 2026-09-06
 
+- Separated fixed incremental SDK caches from source, made development builds non-publishing, and added protected fixed test directories and a read-only legacy-artifact inventory (2026-10-13).
+- Fixed Edge online speech HTTP 403 failures by using the current synthesis endpoint and its client-key parameter; added bounded, cancellable retries for HTTP 429 rate limiting (2026-10-13).
 - Replaced the PowerShell launcher runtime with a C# / WPF Windows app.
 - Added a resizable graphite/amber studio, voice search, four-language UI and persistent playback controls.
 - Added persistent 0.75×–2.0× playback speed controls shared by textbox, selected-text, clipboard and voice-preview playback; exported audio remains at its original speed.

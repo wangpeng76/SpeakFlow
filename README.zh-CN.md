@@ -63,7 +63,7 @@ SpeakFlow-3.0.0-win-x64-setup.exe
 需要 .NET 8 SDK。构建脚本使用 PowerShell，软件运行不需要。
 
 ```powershell
-# 开发构建：build\app\SpeakFlow.exe，需要本机 .NET 8 Desktop Runtime
+# 增量开发构建（不发布）：build\app\SpeakFlow.exe，需要本机 .NET 8 Desktop Runtime
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Launcher.ps1
 
 # 单文件便携构建：build\portable\SpeakFlow.exe
@@ -75,12 +75,25 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Package-Releas
 
 首次编译需要联网还原 Windows SDK 引用包。开发版要保留整个 build/app 目录的依赖文件；便携版只需 EXE 即可启动。
 
+日常修改复用 `build/cache` 中的固定 SDK 缓存，不执行 `clean`，不新建时间戳整包。只有明确需要便携版或发布包时才运行对应命令；源码目录不再存放 `bin/obj`。
+
+日常离线自检不需要便携打包：
+
+```powershell
+$artifacts = Join-Path $PWD 'build\verification\current'
+$test = Start-Process .\build\app\SpeakFlow.exe -ArgumentList "--self-test --artifacts-dir `"$artifacts`"" -WindowStyle Hidden -PassThru -Wait
+$test.ExitCode
+```
+
+测试目录非空时拒绝覆盖，先保留证据并确认具体清理路径。运行 `scripts/Get-BuildArtifactInventory.ps1` 可只读查看候选及保护项，详见[产物治理说明](docs/build-artifacts.md)。脚本不会自动删除旧产物。
+
 发布前应运行：
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-ReleasePackaging.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-InstallerPackaging.ps1
-$test = Start-Process .\build\portable\SpeakFlow.exe -ArgumentList '--self-test' -WindowStyle Hidden -PassThru -Wait
+$artifacts = Join-Path $PWD 'build\verification\current'
+$test = Start-Process .\build\portable\SpeakFlow.exe -ArgumentList "--self-test --artifacts-dir `"$artifacts`"" -WindowStyle Hidden -PassThru -Wait
 $test.ExitCode
 ```
 
