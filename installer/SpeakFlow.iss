@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "3.1.1"
+  #define AppVersion "3.1.2"
 #endif
 #ifndef RepoRoot
   #define RepoRoot ".."
@@ -8,7 +8,7 @@
   #define ReleaseOutputDir "..\dist"
 #endif
 #ifndef InstallerBaseName
-  #define InstallerBaseName "SpeakFlow-3.1.1-win-x64-setup"
+  #define InstallerBaseName "SpeakFlow-3.1.2-win-x64-setup"
 #endif
 
 [Setup]

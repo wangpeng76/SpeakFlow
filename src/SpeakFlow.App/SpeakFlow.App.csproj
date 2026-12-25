@@ -8,7 +8,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>SpeakFlow</AssemblyName>
     <RootNamespace>SpeakFlow</RootNamespace>
-    <Version>3.1.1</Version>
+    <Version>3.1.2</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- WPF owns DPI initialization; WinForms is only used for NotifyIcon. -->
     <NoWarn>$(NoWarn);WFAC010</NoWarn>

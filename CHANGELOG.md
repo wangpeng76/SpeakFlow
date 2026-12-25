@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.1.2 - 2026-12-25 (preview)
+
+- Voice library: independent category filtering next to search.
+- Consistent compact form controls, simplified third-party connection heading and refreshed graphite/amber icon.
+- Existing online, system and private-network third-party model workflows remain available.
+
 ## 3.1.1 - 2026-12-25 (preview)
 
 - Fixed authenticated private LAN and Tailscale connections for HelloModel TTS; no changes to HelloModel access settings.
