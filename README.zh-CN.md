@@ -6,8 +6,8 @@ SpeakFlow 是使用 C# / WPF 编写的 Windows 文字朗读软件，可朗读其
 
 请从 [GitHub Releases](https://github.com/wangpeng76/SpeakFlow/releases) 下载发布文件：
 
-- `SpeakFlow-3.1.0-win-x64-setup.exe`：推荐普通用户使用的安装包。
-- `SpeakFlow-3.1.0-win-x64-portable.zip`：解压即用的绿色版。
+- `SpeakFlow-3.1.1-win-x64-setup.exe`：推荐普通用户使用的安装包。
+- `SpeakFlow-3.1.1-win-x64-portable.zip`：解压即用的绿色版。
 - `SHA256SUMS.txt`：两个发布文件的完整性校验值。
 
 当前发布文件尚未进行代码签名，Windows SmartScreen 可能显示“未知发布者”。运行下载文件前，请先对照 `SHA256SUMS.txt` 验证 SHA-256。
@@ -17,10 +17,10 @@ SpeakFlow 是使用 C# / WPF 编写的 Windows 文字朗读软件，可朗读其
 支持 Windows 10 2004 及以上版本和 Windows 11 x64，无需另外安装 .NET。面向普通用户推荐运行安装包：
 
 ```text
-SpeakFlow-3.1.0-win-x64-setup.exe
+SpeakFlow-3.1.1-win-x64-setup.exe
 ```
 
-安装包只为当前用户安装到 `%LocalAppData%\Programs\SpeakFlow`，不需要管理员权限；自动创建开始菜单入口，桌面快捷方式可选。需要绿色使用时，解压 `SpeakFlow-3.1.0-win-x64-portable.zip` 即可。两种版本都包含 .NET 运行时；部分运行时组件会自动解压到系统临时目录。
+安装包只为当前用户安装到 `%LocalAppData%\Programs\SpeakFlow`，不需要管理员权限；自动创建开始菜单入口，桌面快捷方式可选。需要绿色使用时，解压 `SpeakFlow-3.1.1-win-x64-portable.zip` 即可。两种版本都包含 .NET 运行时；部分运行时组件会自动解压到系统临时目录。
 
 - 最小化或关闭窗口：收起到系统托盘，朗读和快捷键继续可用。
 - 双击托盘图标：恢复窗口。
@@ -70,7 +70,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Launcher
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Launcher.ps1 -SelfContained
 
 # 安装包、绿色 ZIP 和 SHA-256 清单（需要 Inno Setup）
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Package-Release.ps1 -Version 3.1.0
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Package-Release.ps1 -Version 3.1.1
 ```
 
 首次编译需要联网还原 Windows SDK 引用包。开发版要保留整个 build/app 目录的依赖文件；便携版只需 EXE 即可启动。
@@ -101,4 +101,4 @@ $test.ExitCode
 
 ## HelloModel 本地 AI 语音
 
-在 HelloModel 中加载语音合成模型（如 Qwen3-TTS-12Hz-1.7B-Base），再到 SpeakFlow 设置中的 HelloModel 区域刷新音色。默认连接本机 http://127.0.0.1:8080/v1，模型 ID 留空可自动发现已加载的语音模型。若本机要求 API Key，请填入 HelloModel 的推理密钥（仅保留在当前会话，不写入配置）。朗读工作台可筛选并选择 HelloModel 音色，继续使用原有的快捷键、剪贴板、试听、变速和 WAV 导出。失败时不自动回退到在线语音。
+在 HelloModel 中加载语音合成模型（如 Qwen3-TTS-12Hz-1.7B-Base），再到 SpeakFlow 设置中的 HelloModel 区域刷新音色。默认连接本机 http://127.0.0.1:8080/v1，也支持 HelloModel 的局域网与 Tailscale 地址（远程必须填写推理 API Key）。模型 ID 留空可自动发现已加载的语音模型。若本机要求 API Key，请填入 HelloModel 的推理密钥（仅保留在当前会话，不写入配置）。朗读工作台可在第三方模型分类中选择音色，继续使用原有的快捷键、剪贴板、试听、变速和 WAV 导出。失败时不自动回退到在线语音。

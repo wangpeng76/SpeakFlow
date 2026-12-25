@@ -446,7 +446,7 @@ public partial class MainWindow : Window
         HelloModelRefreshButton.IsEnabled = !_busy && !_refreshingHelloModel; VoiceList.IsEnabled = LibraryList.IsEnabled = VoiceFilter.IsEnabled = true;
         VoiceList.IsHitTestVisible = LibraryList.IsHitTestVisible = VoiceFilter.IsHitTestVisible = !_busy;
         BusyBar.Visibility = _busy && _statusKey != "Playing" ? Visibility.Visible : Visibility.Collapsed;
-        if (hasVoice) CurrentVoiceText.Text = _selected!.Display + "  ·  " + UiText.Get(_selected.Voice.Engine == "Edge" ? "Online" : "Local");
+        if (hasVoice) CurrentVoiceText.Text = _selected!.Display + "  ·  " + UiText.Get(_selected.Voice.Engine == HelloModelSpeechClient.Engine ? "HelloModelVoices" : _selected.Voice.Engine == "Edge" ? "Online" : "Local");
     }
 
     private async void RefreshHelloModel(object sender, RoutedEventArgs e) => await UpdateHelloModelVoicesAsync(true);
@@ -494,7 +494,7 @@ public partial class MainWindow : Window
     {
         _syncing = true;
         int filter = VoiceFilter.SelectedIndex;
-        VoiceList.ItemsSource = _voices.Where(v => filter != 1 || v.Voice.Engine != "Edge").Where(v => filter != 2 || v.Voice.Engine == "Edge").Where(v => filter != 3 || v.Voice.Engine == HelloModelSpeechClient.Engine).ToList();
+        VoiceList.ItemsSource = _voices.Where(v => filter != 1 || v.Voice.Engine is "SAPI" or "OneCore").Where(v => filter != 2 || v.Voice.Engine == "Edge").Where(v => filter != 3 || v.Voice.Engine == HelloModelSpeechClient.Engine).ToList();
         string query = VoiceSearch.Text.Trim();
         LibraryList.ItemsSource = _voices.Where(v => (v.Display + " " + v.Subtitle + " " + v.Voice.Name).Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
         VoiceList.SelectedItem = _selected;
@@ -662,6 +662,6 @@ public partial class MainWindow : Window
     {
         public override string ToString() => Display + " · " + Subtitle;
         public string Display => Voice.Name.Replace("Microsoft ", "").Replace(" Desktop", "").Replace(" Neural", "").Replace("Neural", "").Replace(Voice.Culture + "-", "");
-        public string Subtitle => Voice.Culture + "  ·  " + (Voice.Engine == HelloModelSpeechClient.Engine ? "HelloModel / " + Voice.ModelId : Voice.Engine == "Edge" ? "Edge " + UiText.Get("Online") : UiText.Get("Local") + " / " + Voice.Engine);
+        public string Subtitle => Voice.Culture + "  ·  " + (Voice.Engine == HelloModelSpeechClient.Engine ? UiText.Get("HelloModelVoices") + " / " + Voice.ModelId : Voice.Engine == "Edge" ? "Edge " + UiText.Get("Online") : UiText.Get("Local") + " / " + Voice.Engine);
     }
 }

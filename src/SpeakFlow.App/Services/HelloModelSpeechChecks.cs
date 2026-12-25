@@ -14,7 +14,7 @@ internal static class HelloModelSpeechChecks
 {
     internal static async Task RunAsync()
     {
-        foreach (string bad in new[] { "https://example.com/v1", "http://192.168.1.2:8080/v1", "http://127.0.0.1:8080/v1?x=1", "http://user@127.0.0.1:8080/v1", "http://127.0.0.1:8080/v1/other" })
+        foreach (string bad in new[] { "https://example.com/v1", "http://127.0.0.1:8080/v1?x=1", "http://user@127.0.0.1:8080/v1", "http://127.0.0.1:8080/v1/other" })
         {
             try { HelloModelSpeechClient.ValidateEndpoint(bad); }
             catch (ArgumentException) { continue; }
@@ -23,6 +23,13 @@ internal static class HelloModelSpeechChecks
         if (HelloModelSpeechClient.DetectLanguage("Hello, how are you?", "zh-CN") != "en" ||
             HelloModelSpeechClient.DetectLanguage("HelloModel 本地语音测试", "zh-CN") != "zh")
             throw new Exception("Mixed/English language routing failed.");
+        foreach (string valid in new[] { "http://192.168.1.2:8080/v1", "http://100.85.106.32:8080/v1", "http://desktop-vd6nut8.tailb4780d.ts.net:8080/v1", "https://example.tail.ts.net/v1", "http://localhost:8080/v1" })
+            HelloModelSpeechClient.ValidateEndpoint(valid);
+        if (HelloModelSpeechClient.IsPrivate(IPAddress.Parse("8.8.8.8")) ||
+            !HelloModelSpeechClient.IsPrivate(IPAddress.Parse("100.85.106.32")))
+            throw new Exception("Private network enforcement failed.");
+        try { _ = new HelloModelSpeechClient("http://192.168.1.2:8080/v1"); throw new Exception("Unauthenticated remote connection accepted."); }
+        catch (ArgumentException) { }
         using var handler = new FixtureHandler();
         using var http = new HttpClient(handler);
         var client = new HelloModelSpeechClient("http://127.0.0.1:8080/v1", "fixture-only", http);
@@ -51,7 +58,7 @@ internal static class HelloModelSpeechChecks
 
     internal static async Task<object> RunLiveAsync(string root, string key)
     {
-        var client = new HelloModelSpeechClient(HelloModelSpeechClient.DefaultEndpoint, key);
+        var client = new HelloModelSpeechClient(Environment.GetEnvironmentVariable("SPEAKFLOW_TEST_ENDPOINT") ?? HelloModelSpeechClient.DefaultEndpoint, key);
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(4));
         var voices = await client.ListVoicesAsync(null, timeout.Token);
         var voice = voices.FirstOrDefault(v => v.IsDefault && v.ModelId == "Qwen3-TTS-12Hz-1.7B-Base")

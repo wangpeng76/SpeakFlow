@@ -3,13 +3,13 @@
 ## Local release package
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Package-Release.ps1 -Version 3.1.0
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Package-Release.ps1 -Version 3.1.1
 ```
 
 Requires the .NET 8 SDK and Inno Setup 6 or 7. The script builds the self-contained Windows x64 executable and creates:
 
-- `dist/SpeakFlow-3.1.0-win-x64-setup.exe`: per-user installer with English and Simplified Chinese UI.
-- `dist/SpeakFlow-3.1.0-win-x64-portable.zip`: portable app and public documentation.
+- `dist/SpeakFlow-3.1.1-win-x64-setup.exe`: per-user installer with English and Simplified Chinese UI.
+- `dist/SpeakFlow-3.1.1-win-x64-portable.zip`: portable app and public documentation.
 - `dist/SHA256SUMS.txt`: SHA-256 hashes for both distributable files.
 
 The installer uses `%LocalAppData%\Programs\SpeakFlow`, requests no elevation, creates a Start menu shortcut and leaves the desktop shortcut optional. The uninstaller removes installed program files and shortcuts; settings, cache or audio created later are not deliberately deleted. Existing release outputs are preserved instead of overwritten. No private config.json, cache, exported speech or legacy PowerShell runtime is packaged.

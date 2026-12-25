@@ -10,8 +10,8 @@ SpeakFlow is a native C# / WPF text-to-speech app for Windows. It reads selected
 
 Download release files from [GitHub Releases](https://github.com/wangpeng76/SpeakFlow/releases):
 
-- `SpeakFlow-3.1.0-win-x64-setup.exe` — recommended installer.
-- `SpeakFlow-3.1.0-win-x64-portable.zip` — portable edition.
+- `SpeakFlow-3.1.1-win-x64-setup.exe` — recommended installer.
+- `SpeakFlow-3.1.1-win-x64-portable.zip` — portable edition.
 - `SHA256SUMS.txt` — integrity hashes for both downloads.
 
 Release binaries are currently unsigned. Windows SmartScreen may show an unknown-publisher warning; verify the SHA-256 hash before running a downloaded file.
@@ -33,8 +33,8 @@ Release binaries are currently unsigned. Windows SmartScreen may show an unknown
 Use Windows 10 version 2004 or later, or Windows 11. The self-contained Windows x64 build needs no separate .NET installation:
 
 ```text
-SpeakFlow-3.1.0-win-x64-setup.exe
-SpeakFlow-3.1.0-win-x64-portable.zip
+SpeakFlow-3.1.1-win-x64-setup.exe
+SpeakFlow-3.1.1-win-x64-portable.zip
 ```
 
 The per-user installer uses `%LocalAppData%\Programs\SpeakFlow`, needs no administrator permission, creates a Start menu shortcut and offers an optional desktop shortcut. The portable ZIP can be extracted anywhere writable. In both editions, config/cache/audio are created beside the app as needed. Single-file runtime components may extract to the system temporary directory.
@@ -53,7 +53,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Launcher
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Launcher.ps1 -SelfContained
 
 # Installer, portable ZIP and SHA-256 manifest (requires Inno Setup)
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Package-Release.ps1 -Version 3.1.0
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Package-Release.ps1 -Version 3.1.1
 ```
 
 Development output stays at `build/app`; fixed SDK caches stay in `build/cache`, outside `src`. Only explicit self-contained or release commands publish full packages to `build/portable` or the ignored `dist/` directory. The first restore needs NuGet access for Windows SDK reference packages. Do not run `clean` or create timestamped full builds for ordinary edits.

@@ -69,7 +69,7 @@ internal static class SelfTests
                 var window = new MainWindow(new SettingsStore(testRoot, Path.Combine(testRoot, "legacy.json")));
                 try
                 {
-                    window.HelloModelUrlBox.Text = HelloModelSpeechClient.DefaultEndpoint;
+                    window.HelloModelUrlBox.Text = Environment.GetEnvironmentVariable("SPEAKFLOW_TEST_ENDPOINT") ?? HelloModelSpeechClient.DefaultEndpoint;
                     window.HelloModelKeyBox.Password = key;
                     await window.UpdateHelloModelVoicesAsync(false);
                     window.VoiceFilter.SelectedIndex = 3;

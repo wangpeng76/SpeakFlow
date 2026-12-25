@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.1 - 2026-12-25 (preview)
+
+- Fixed authenticated private LAN and Tailscale connections for HelloModel TTS; no changes to HelloModel access settings.
+- Unified model voices under Third-party models; connection details stay in Settings.
+- Refreshed the SpeakFlow app and tray logo.
+- Verified the actual Tailscale hostname, tailnet IPv4 and loopback endpoint on the serving PC, using a temporary inference key. Cross-PC office playback awaits user trial.
+
 ## 3.1.0 - 2026-12-25 (preview)
 
 - Added HelloModel loopback-only local TTS, dynamic model and voice discovery, and session-only API authentication.

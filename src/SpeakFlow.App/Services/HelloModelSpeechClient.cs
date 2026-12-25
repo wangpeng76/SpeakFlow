@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
@@ -12,12 +13,16 @@ using System.Threading.Tasks;
 
 namespace SpeakFlow.Services;
 
-/// <summary>Loopback-only HelloModel client; never falls back to an online voice.</summary>
+/// <summary>Private-network HelloModel client; never falls back to an online voice.</summary>
 internal sealed class HelloModelSpeechClient
 {
     internal const string Engine = "HelloModel";
     internal const string DefaultEndpoint = "http://127.0.0.1:8080/v1";
-    private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false, UseCookies = false }) { Timeout = Timeout.InfiniteTimeSpan };
+    private static readonly HttpClient Http = new(new SocketsHttpHandler
+    {
+        AllowAutoRedirect = false, UseProxy = false, UseCookies = false,
+        ConnectCallback = ConnectPrivateAsync, ConnectTimeout = TimeSpan.FromSeconds(5)
+    }) { Timeout = Timeout.InfiniteTimeSpan };
     private readonly HttpClient _http;
     private readonly Uri _root;
     private readonly string? _key;
@@ -26,16 +31,59 @@ internal sealed class HelloModelSpeechClient
     {
         _root = ValidateEndpoint(endpoint);
         _key = string.IsNullOrWhiteSpace(key) ? null : key.Trim();
+        if (!IsLoopbackHost(_root.Host) && _key == null)
+            throw new ArgumentException("HelloModel: LAN/Tailscale requires an inference API key.");
         _http = http ?? Http;
     }
 
     internal static Uri ValidateEndpoint(string endpoint)
     {
         if (!Uri.TryCreate(endpoint.Trim().TrimEnd('/') + "/", UriKind.Absolute, out var uri) ||
-            uri.Scheme != Uri.UriSchemeHttp || !IPAddress.TryParse(uri.Host.Trim('[', ']'), out var ip) || !IPAddress.IsLoopback(ip) ||
+            uri.Scheme is not ("http" or "https") || !AllowedHost(uri.Host) ||
             uri.AbsolutePath != "/v1/" || uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0)
-            throw new ArgumentException("Enter a local HelloModel URL, e.g. http://127.0.0.1:8080/v1.");
+            throw new ArgumentException("Enter a HelloModel loopback, private LAN IP, or Tailscale .ts.net URL ending in /v1.");
         return uri;
+    }
+
+    private static bool IsLoopbackHost(string host) => host.Equals("localhost", StringComparison.OrdinalIgnoreCase) ||
+        IPAddress.TryParse(host.Trim('[', ']'), out var ip) && IPAddress.IsLoopback(ip);
+
+    private static bool AllowedHost(string host) => IsLoopbackHost(host) ||
+        IPAddress.TryParse(host.Trim('[', ']'), out var ip) && IsPrivate(ip) ||
+        host.EndsWith(".ts.net", StringComparison.OrdinalIgnoreCase) && host.Length > 7;
+
+    internal static bool IsPrivate(IPAddress ip)
+    {
+        if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
+        if (IPAddress.IsLoopback(ip)) return true;
+        byte[] b = ip.GetAddressBytes();
+        if (ip.AddressFamily == AddressFamily.InterNetwork)
+            return b[0] == 10 || b[0] == 192 && b[1] == 168 ||
+                b[0] == 172 && b[1] is >= 16 and <= 31 || b[0] == 100 && b[1] is >= 64 and <= 127;
+        // Tailscale IPv6 uses fd7a:115c:a1e0::/48.
+        return ip.AddressFamily == AddressFamily.InterNetworkV6 &&
+            b[0] == 0xfd && b[1] == 0x7a && b[2] == 0x11 && b[3] == 0x5c && b[4] == 0xa1 && b[5] == 0xe0;
+    }
+
+    private static async ValueTask<Stream> ConnectPrivateAsync(SocketsHttpConnectionContext context, CancellationToken token)
+    {
+        string host = context.DnsEndPoint.Host;
+        if (!AllowedHost(host)) throw new IOException("Destination is not a private HelloModel host.");
+        var ips = IPAddress.TryParse(host.Trim('[', ']'), out var literal) ? new[] { literal }
+            : await Dns.GetHostAddressesAsync(host, token).ConfigureAwait(false);
+        Exception? lastError = null;
+        foreach (var address in ips.Where(IsPrivate))
+        {
+            if (IsLoopbackHost(host) && !IPAddress.IsLoopback(address)) continue;
+            var socket = new Socket(address.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+            try
+            {
+                await socket.ConnectAsync(new IPEndPoint(address, context.DnsEndPoint.Port), token).ConfigureAwait(false);
+                return new NetworkStream(socket, ownsSocket: true);
+            }
+            catch (Exception ex) { socket.Dispose(); if (ex is OperationCanceledException) throw; lastError = ex; }
+        }
+        throw new IOException("HelloModel private network connection failed. Check Tailscale or LAN connectivity.", lastError);
     }
 
     private HttpRequestMessage Request(HttpMethod method, string path, string accept)

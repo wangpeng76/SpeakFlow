@@ -39,9 +39,10 @@ ReadClipboard|朗读剪贴板|朗讀剪貼簿|Read clipboard|クリップボー�
 VoiceSelect|选择声音|選擇聲音|Choose a voice|音声を選ぶ
 AllVoices|全部语音|全部語音|All voices|すべての音声
 LocalVoices|本机 · 离线|本機 · 離線|Local · offline|ローカル・オフライン
-HelloModelVoices|HelloModel · 本地模型|HelloModel · 本地模型|HelloModel · local AI|HelloModel・ローカルAI
-HelloModelHint|先在 HelloModel 加载语音合成模型，再刷新音色。文字只发往本机，不会自动切换到在线语音。|先在 HelloModel 載入語音合成模型，再重新整理音色。文字只傳送至本機，不會自動切換線上語音。|Load a TTS model in HelloModel, then refresh voices. Text stays local; there is no automatic online fallback.|HelloModel で音声合成モデルを読み込み、音色を更新してください。テキストはローカルのみです。
-HelloModelUrl|本机 API 地址|本機 API 位址|Local API URL|ローカル API URL
+HelloModelVoices|第三方模型|第三方模型|Third-party models|外部モデル
+HelloModelConnection|第三方模型接入 · HelloModel|第三方模型接入 · HelloModel|Third-party model connection · HelloModel|外部モデル接続 · HelloModel
+HelloModelHint|支持本机、局域网及 Tailscale。远程连接须填写推理 API Key；普通 HTTP 局域网仅建议用于可信网络。文字只发送至所选 HelloModel，不会自动切换在线语音。|支援本機、區域網路及 Tailscale。遠端連線需要推理 API Key，HTTP 僅適用於受信任網路。不會自動切換線上語音。|Supports loopback, private LAN and Tailscale. Remote connections require an inference API key. Use HTTP only on trusted networks. No online fallback.|ローカル、LAN、Tailscale に対応。リモート接続には API キーが必要です。オンライン音声には自動切替しません。
+HelloModelUrl|HelloModel API 地址|HelloModel API 位址|HelloModel API URL|HelloModel API URL
 HelloModelModel|模型 ID（留空自动识别已加载模型）|模型 ID（留空自動辨識已載入模型）|Model ID (blank to discover loaded models)|モデルID（空欄で自動検出）
 HelloModelKey|API Key（仅本次会话，可留空）|API Key（僅本次工作階段，可留空）|API key (optional, session only)|APIキー（今回のみ、省略可）
 HelloModelRefresh|保存并刷新音色|儲存並重新整理音色|Save and refresh voices|保存して音色を更新
@@ -49,7 +50,7 @@ HelloModelNoVoices|未发现本地语音模型。请在 HelloModel 加载语音�
 HelloModelUnavailable|本地语音暂不可用，请检查 HelloModel 后刷新。|本地語音暫不可用，請檢查 HelloModel 後重新整理。|Local voices unavailable. Check HelloModel and refresh.|ローカル音声を利用できません。HelloModel を確認して更新してください。
 HelloModelLoaded|可用本地音色|可用本地音色|Available local voices|利用可能なローカル音色
 OnlineVoices|Edge · 在线|Edge · 線上|Edge · online|Edge・オンライン
-OnlinePrivacy|在线语音会将本次文本发送至 Microsoft。使用本机语音可离线朗读。|線上語音會將本次文字傳送至 Microsoft。使用本機語音可離線朗讀。|Online voices send this text to Microsoft. Local voices work offline.|オンライン音声はテキストを Microsoft に送信します。ローカル音声はオフラインで利用できます。
+OnlinePrivacy|Edge 语音将文本发送至 Microsoft；第三方模型仅发送至配置的服务。Windows 语音可离线使用。|Edge 語音將文字傳送至 Microsoft；第三方模型僅傳送至設定的服務。Windows 語音可離線使用。|Edge sends text to Microsoft; third-party models use the configured service. Windows voices work offline.|Edge は Microsoft に送信します。外部モデルは指定サービスのみ、Windows 音声はオフラインです。
 SearchVoices|搜索语音名称或语言|搜尋語音名稱或語言|Search by voice or language|音声名・言語を検索
 TestVoice|试听声音|試聽聲音|Preview voice|音声を試聴
 Sample|欢迎使用 SpeakFlow。让文字成为声音，轻松聆听每一个想法。|歡迎使用 SpeakFlow。讓文字成為聲音，輕鬆聆聽每一個想法。|Welcome to SpeakFlow. Give your words a voice, and listen at your own pace.|SpeakFlow へようこそ。テキストを音声に変えて、自分のペースで聞きましょう。
@@ -78,7 +79,7 @@ AudioFolder|音频保存目录|音訊儲存目錄|Audio export folder|音声の�
 Browse|选择…|選擇…|Browse…|選択…
 SavePaths|保存路径|儲存路徑|Save locations|保存先を保存
 OpenAudio|打开音频目录|開啟音訊目錄|Open audio folder|音声フォルダーを開く
-About|SpeakFlow 3.0 · Windows 桌面版 · MIT License\n本机语音离线处理。不记录剪贴板历史和朗读文本。|SpeakFlow 3.0 · Windows 桌面版 · MIT License\n本機語音離線處理。不記錄剪貼簿歷史和朗讀文字。|SpeakFlow 3.0 · Windows desktop · MIT License\nLocal speech stays offline. Clipboard history and spoken text are not logged.|SpeakFlow 3.0 · Windows デスクトップ版 · MIT License\nローカル音声はオフライン処理。クリップボード履歴と読み上げ文は記録しません。
+About|SpeakFlow 3.1 · Windows 桌面版 · MIT License\n本机语音离线处理。不记录剪贴板历史和朗读文本。|SpeakFlow 3.1 · Windows 桌面版 · MIT License\n本機語音離線處理。不記錄剪貼簿歷史和朗讀文字。|SpeakFlow 3.1 · Windows desktop · MIT License\nLocal speech stays offline. Clipboard history and spoken text are not logged.|SpeakFlow 3.1 · Windows デスクトップ版 · MIT License\nローカル音声はオフライン処理。クリップボード履歴と読み上げ文は記録しません。
 LoadingVoices|正在加载语音…|正在載入語音…|Loading voices…|音声を読み込み中…
 Ready|准备就绪|準備就緒|Ready when you are|準備完了
 Export|导出音频|匯出音訊|Export audio|音声を書き出す
