@@ -12,6 +12,8 @@ public sealed class AppSettings
     public string? VoiceName { get; set; }
     public string? VoiceKey { get; set; }
     public string? VoiceEngine { get; set; }
+    public string HelloModelEndpoint { get; set; } = HelloModelSpeechClient.DefaultEndpoint;
+    public string? HelloModelModelId { get; set; }
     public string Language { get; set; } = "zh-CN";
     public Dictionary<string, string> Hotkeys { get; set; } = new()
     {

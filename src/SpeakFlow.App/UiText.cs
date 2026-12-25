@@ -39,6 +39,15 @@ ReadClipboard|朗读剪贴板|朗讀剪貼簿|Read clipboard|クリップボー�
 VoiceSelect|选择声音|選擇聲音|Choose a voice|音声を選ぶ
 AllVoices|全部语音|全部語音|All voices|すべての音声
 LocalVoices|本机 · 离线|本機 · 離線|Local · offline|ローカル・オフライン
+HelloModelVoices|HelloModel · 本地模型|HelloModel · 本地模型|HelloModel · local AI|HelloModel・ローカルAI
+HelloModelHint|先在 HelloModel 加载语音合成模型，再刷新音色。文字只发往本机，不会自动切换到在线语音。|先在 HelloModel 載入語音合成模型，再重新整理音色。文字只傳送至本機，不會自動切換線上語音。|Load a TTS model in HelloModel, then refresh voices. Text stays local; there is no automatic online fallback.|HelloModel で音声合成モデルを読み込み、音色を更新してください。テキストはローカルのみです。
+HelloModelUrl|本机 API 地址|本機 API 位址|Local API URL|ローカル API URL
+HelloModelModel|模型 ID（留空自动识别已加载模型）|模型 ID（留空自動辨識已載入模型）|Model ID (blank to discover loaded models)|モデルID（空欄で自動検出）
+HelloModelKey|API Key（仅本次会话，可留空）|API Key（僅本次工作階段，可留空）|API key (optional, session only)|APIキー（今回のみ、省略可）
+HelloModelRefresh|保存并刷新音色|儲存並重新整理音色|Save and refresh voices|保存して音色を更新
+HelloModelNoVoices|未发现本地语音模型。请在 HelloModel 加载语音合成模型后刷新。|未發現本地語音模型。請在 HelloModel 載入後重新整理。|No local TTS model found. Load one in HelloModel and refresh.|ローカル音声モデルがありません。HelloModel で読み込んで更新してください。
+HelloModelUnavailable|本地语音暂不可用，请检查 HelloModel 后刷新。|本地語音暫不可用，請檢查 HelloModel 後重新整理。|Local voices unavailable. Check HelloModel and refresh.|ローカル音声を利用できません。HelloModel を確認して更新してください。
+HelloModelLoaded|可用本地音色|可用本地音色|Available local voices|利用可能なローカル音色
 OnlineVoices|Edge · 在线|Edge · 線上|Edge · online|Edge・オンライン
 OnlinePrivacy|在线语音会将本次文本发送至 Microsoft。使用本机语音可离线朗读。|線上語音會將本次文字傳送至 Microsoft。使用本機語音可離線朗讀。|Online voices send this text to Microsoft. Local voices work offline.|オンライン音声はテキストを Microsoft に送信します。ローカル音声はオフラインで利用できます。
 SearchVoices|搜索语音名称或语言|搜尋語音名稱或語言|Search by voice or language|音声名・言語を検索

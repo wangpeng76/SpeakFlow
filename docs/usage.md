@@ -58,3 +58,12 @@ The selected language is saved in `config.json`.
 ## Playback verification (development)
 
 Run the development executable at `build/app/SpeakFlow.exe` with `--self-test --playback-test --artifacts-dir <empty-directory>` to add audible playback checks using fixed synthetic local speech. Adding `--online-test` also generates and checks fixed Edge MP3 samples. These switches test live speed changes with actual audio-session output, retained position, reopening, errors, stopping, shutdown and original-speed export; normal `--self-test` does not play audio. Use `build/verification/current` for development results, rendered layouts and audio fixtures. A non-empty explicit directory is never overwritten. Without `--artifacts-dir`, the original timestamped `verification/` directory beside the executable remains supported.
+
+## HelloModel local AI voices
+
+1. Load a supported TTS model in HelloModel (for example Qwen3-TTS-12Hz-1.7B-Base with both GGUF files).
+2. In SpeakFlow Settings, open the HelloModel local-model section. The default endpoint is http://127.0.0.1:8080/v1; use the actual loopback port displayed by HelloModel if different. Leave Model ID blank to discover loaded TTS models.
+3. If the local API requires a key, enter an inference key from HelloModel. SpeakFlow keeps this key only for the current process; it is not saved in configuration. Do not disable authentication just to connect.
+4. Save and refresh voices, then select the HelloModel filter in the reading studio. Local voice choices include the model name. Preview, read selection, read clipboard, playback speed and WAV export use the existing workflow. Reload the model and refresh after a model change.
+
+Only loopback HTTP is permitted. No automatic online fallback occurs if a local voice is unavailable. Text and generated audio are not sent outside the computer by the HelloModel client. Model loading and voice-reference assets remain managed by HelloModel.

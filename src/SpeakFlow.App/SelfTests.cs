@@ -57,6 +57,34 @@ internal static class SelfTests
             catch (Exception ex) { failures++; checks.Add(new { name, result = "FAIL", error = ex.ToString() }); }
         }
         Check("configuration format and portable path rules", SettingsStore.SelfTest);
+        await AsyncCheck("HelloModel local TTS API discovery, WAV, authentication, cancellation and loopback protection", HelloModelSpeechChecks.RunAsync);
+        if (args.Contains("--hellomodel-live-test"))
+            await AsyncCheck("HelloModel live Chinese and English WAV generation", async () =>
+            {
+                string key = Environment.GetEnvironmentVariable("SPEAKFLOW_TEST_API_KEY") ?? throw new InvalidOperationException("Test key not supplied.");
+                var evidence = await HelloModelSpeechChecks.RunLiveAsync(root, key);
+                File.WriteAllText(Path.Combine(root, "hellomodel-live.json"), JsonSerializer.Serialize(evidence));
+                var testRoot = Path.Combine(root, "desktop-local-settings");
+                Directory.CreateDirectory(testRoot);
+                var window = new MainWindow(new SettingsStore(testRoot, Path.Combine(testRoot, "legacy.json")));
+                try
+                {
+                    window.HelloModelUrlBox.Text = HelloModelSpeechClient.DefaultEndpoint;
+                    window.HelloModelKeyBox.Password = key;
+                    await window.UpdateHelloModelVoicesAsync(false);
+                    window.VoiceFilter.SelectedIndex = 3;
+                    if (window.VoiceList.Items.Count != 5) throw new Exception("Desktop voice filter count mismatch.");
+                    window.VoiceList.SelectedIndex = 0;
+                    string output = Path.Combine(root, "desktop-export.wav");
+                    await window.RunSpeechAsync("Welcome to SpeakFlow.", output);
+                    if (!File.Exists(output) || new FileInfo(output).Length <= 44) throw new Exception("Desktop export failed.");
+                    window.HelloModelKeyBox.Password = "";
+                    await window.UpdateHelloModelVoicesAsync(false);
+                    if (window.VoiceList.Items.Count != 0 || window.VoiceList.SelectedItem != null)
+                        throw new Exception("Unavailable local voices must not silently switch to Edge.");
+                }
+                finally { window.PrepareExit(); window.Close(); }
+            });
         Check("Edge binary frames, completion, SSML escaping, timestamp hash", EdgeSpeechClient.ValidateProtocol);
         Check("hotkey normalization", () =>
         {

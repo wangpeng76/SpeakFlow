@@ -2,6 +2,8 @@
   "VoiceName": null,
   "VoiceKey": null,
   "VoiceEngine": null,
+  "HelloModelEndpoint": "http://127.0.0.1:8080/v1",
+  "HelloModelModelId": null,
   "Language": "zh-CN",
   "PlaybackSpeed": 1.0,
   "Hotkeys": {

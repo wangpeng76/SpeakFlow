@@ -19,6 +19,14 @@ public sealed class SpeechService : IDisposable
     private readonly CancellationTokenSource _shutdown = new();
     private bool _disposed;
     private string? _warning;
+    private HelloModelSpeechClient? _helloModel;
+    public void ConfigureHelloModel(string endpoint, string? key) => _helloModel = new HelloModelSpeechClient(endpoint, key);
+    public async Task<IReadOnlyList<VoiceInfo>> GetHelloModelVoicesAsync(string? modelId, CancellationToken token = default)
+    {
+        using var lifetime = LinkLifetime(token);
+        return await (_helloModel ?? throw new InvalidOperationException("HelloModel is not configured."))
+            .ListVoicesAsync(modelId, lifetime.Token).ConfigureAwait(false);
+    }
 
     /// <summary>Engine availability warnings from the latest completed enumeration, or null.</summary>
     public string? Warning
@@ -81,6 +89,7 @@ public sealed class SpeechService : IDisposable
             "SAPI" => await RunStaAsync(() => SynthesizeSapi(text, voice, cancellation), cancellation).ConfigureAwait(false),
             "OneCore" => await Task.Run(() => SynthesizeOneCoreAsync(text, voice, cancellation), cancellation).ConfigureAwait(false),
             "Edge" => await EdgeSpeechClient.SynthesizeAsync(text, voice, cancellation).ConfigureAwait(false),
+            HelloModelSpeechClient.Engine => await (_helloModel ?? throw new InvalidOperationException("HelloModel is not configured.")).SynthesizeAsync(text, voice, cancellation).ConfigureAwait(false),
             _ => throw new NotSupportedException($"不支持的语音引擎：{voice.Engine}")
         };
         cancellation.ThrowIfCancellationRequested();
@@ -93,7 +102,7 @@ public sealed class SpeechService : IDisposable
         return voice.Engine switch
         {
             "Edge" => ".mp3",
-            "SAPI" or "OneCore" => ".wav",
+            "SAPI" or "OneCore" or HelloModelSpeechClient.Engine => ".wav",
             _ => throw new NotSupportedException($"不支持的语音引擎：{voice.Engine}")
         };
     }

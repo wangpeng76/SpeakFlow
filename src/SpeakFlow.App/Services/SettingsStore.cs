@@ -276,7 +276,7 @@ public sealed class SettingsStore
     private static void NormalizeDefaults(AppSettings settings)
     {
         if (!AppSettings.PlaybackSpeeds.Contains(settings.PlaybackSpeed)) settings.PlaybackSpeed = 1.0;
-        if (string.IsNullOrWhiteSpace(settings.Language)) settings.Language = "zh-CN";
+        if (string.IsNullOrWhiteSpace(settings.Language)) settings.Language = "zh-CN"; if (string.IsNullOrWhiteSpace(settings.HelloModelEndpoint)) settings.HelloModelEndpoint = HelloModelSpeechClient.DefaultEndpoint;
         settings.Paths ??= new();
         var hotkeys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var pair in settings.Hotkeys ?? new()) hotkeys[pair.Key] = pair.Value;

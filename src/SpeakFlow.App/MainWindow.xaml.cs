@@ -35,6 +35,7 @@ public partial class MainWindow : Window
     private TaskCompletionSource? _speechFinished, _selectionFinished;
     private string _page = "Read";
     private string _statusKey = "Ready";
+    private bool _refreshingHelloModel;
 
     public MainWindow() : this(new SettingsStore(AppContext.BaseDirectory)) { }
 
@@ -86,13 +87,18 @@ public partial class MainWindow : Window
             if (!string.IsNullOrWhiteSpace(_store.Warning)) Notice(_store.Warning);
             if (!string.IsNullOrWhiteSpace(warning)) Notice(warning);
             PlayButton.IsEnabled = ExportButton.IsEnabled = false;
+            HelloModelUrlBox.Text = _settings.HelloModelEndpoint;
+            HelloModelModelBox.Text = _settings.HelloModelModelId ?? "";
             SetStatus("LoadingVoices");
             _voices = (await _speech.GetVoicesAsync())
                 .OrderBy(v => v.Culture.StartsWith(_settings.Language.Split('-')[0], StringComparison.OrdinalIgnoreCase) ? 0 : 1)
                 .ThenBy(v => v.Engine == "Edge" ? 1 : 0).Select(v => new VoiceChoice(v)).ToList();
             if (_exiting) return;
             if (!string.IsNullOrWhiteSpace(_speech.Warning)) Notice(_speech.Warning);
-            _selected = _voices.FirstOrDefault(v => v.Voice.Key == _settings.VoiceKey)
+            if (_settings.VoiceEngine == HelloModelSpeechClient.Engine)
+                _selected = null; // fail closed: never switch an unavailable local voice to Edge.
+            else
+                _selected = _voices.FirstOrDefault(v => v.Voice.Key == _settings.VoiceKey)
                 ?? _voices.FirstOrDefault(v => v.Voice.Name == _settings.VoiceName)
                 ?? _voices.FirstOrDefault(v => v.Voice.Engine != "Edge" && v.Voice.Culture.StartsWith("zh"))
                 ?? _voices.FirstOrDefault(v => v.Voice.Engine != "Edge") ?? _voices.FirstOrDefault();
@@ -100,6 +106,7 @@ public partial class MainWindow : Window
             if (_selected != null) VoiceList.ScrollIntoView(_selected);
             UpdateTransport();
             _initialized = true;
+            await UpdateHelloModelVoicesAsync(false);
             SetStatus("Ready");
         }
         catch (Exception ex) { if (!_exiting) Notice(UiText.Get("Failed") + ": " + ex.Message); }
@@ -286,7 +293,7 @@ public partial class MainWindow : Window
     internal async Task CaptureSelectionAsync(Func<CancellationToken, Task<string>> capture)
     {
         if (_exiting) return;
-        if (_busy) { Notice(UiText.Get("Busy")); return; }
+        if (_busy || _refreshingHelloModel) { Notice(UiText.Get("Busy")); return; }
         using var cancellation = new CancellationTokenSource();
         var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _selectionFinished = finished;
@@ -327,10 +334,10 @@ public partial class MainWindow : Window
         catch (Exception ex) { Notice(UiText.Get("Failed") + ": " + ex.Message); }
     }
 
-    private async Task RunSpeechAsync(string text, string? exportPath = null)
+    internal async Task RunSpeechAsync(string text, string? exportPath = null)
     {
         if (_exiting) return;
-        if (_busy) { Notice(UiText.Get("Busy")); return; }
+        if (_busy || _refreshingHelloModel) { Notice(UiText.Get("Busy")); return; }
         if (string.IsNullOrWhiteSpace(text)) { SetStatus("Ready"); Notice(UiText.Get("EmptyText")); return; }
         if (text.Length > 2000) { SetStatus("Failed"); Notice(UiText.Get("TooLong")); return; }
         if (_selected == null) { SetStatus("Failed"); Notice(UiText.Get("NoVoice")); return; }
@@ -428,7 +435,7 @@ public partial class MainWindow : Window
     private void UpdateTransport()
     {
         if (PlayButton == null) return;
-        bool hasVoice = _selected != null;
+        bool hasVoice = _selected != null && !_refreshingHelloModel;
         bool hasText = !string.IsNullOrWhiteSpace(Editor.Text);
         PlayButton.IsEnabled = _busy || (hasVoice && hasText);
         ExportButton.IsEnabled = hasVoice && hasText && !_busy;
@@ -436,17 +443,58 @@ public partial class MainWindow : Window
         PlayButton.Style = (Style)FindResource(_busy ? "Danger" : "Primary");
         PlayButtonContent.Visibility = _busy ? Visibility.Collapsed : Visibility.Visible;
         StopButtonContent.Visibility = _busy ? Visibility.Visible : Visibility.Collapsed;
-        VoiceList.IsEnabled = LibraryList.IsEnabled = VoiceFilter.IsEnabled = true;
+        HelloModelRefreshButton.IsEnabled = !_busy && !_refreshingHelloModel; VoiceList.IsEnabled = LibraryList.IsEnabled = VoiceFilter.IsEnabled = true;
         VoiceList.IsHitTestVisible = LibraryList.IsHitTestVisible = VoiceFilter.IsHitTestVisible = !_busy;
         BusyBar.Visibility = _busy && _statusKey != "Playing" ? Visibility.Visible : Visibility.Collapsed;
         if (hasVoice) CurrentVoiceText.Text = _selected!.Display + "  ·  " + UiText.Get(_selected.Voice.Engine == "Edge" ? "Online" : "Local");
+    }
+
+    private async void RefreshHelloModel(object sender, RoutedEventArgs e) => await UpdateHelloModelVoicesAsync(true);
+
+    internal async Task UpdateHelloModelVoicesAsync(bool save)
+    {
+        if (_refreshingHelloModel || _busy || _exiting) return;
+        _refreshingHelloModel = true;
+        HelloModelRefreshButton.IsEnabled = false;
+        try
+        {
+            var endpoint = HelloModelUrlBox.Text.Trim();
+            var model = HelloModelModelBox.Text.Trim();
+            _speech.ConfigureHelloModel(endpoint, HelloModelKeyBox.Password);
+            if (save)
+            {
+                _settings.HelloModelEndpoint = endpoint;
+                _settings.HelloModelModelId = string.IsNullOrWhiteSpace(model) ? null : model;
+                _store.Save(_settings);
+            }
+            HelloModelStatus.Text = UiText.Get("LoadingVoices"); UpdateTransport();
+            var local = await _speech.GetHelloModelVoicesAsync(model);
+            if (_exiting) return;
+            _voices.RemoveAll(v => v.Voice.Engine == HelloModelSpeechClient.Engine);
+            _voices.AddRange(local.OrderByDescending(v => v.IsDefault).Select(v => new VoiceChoice(v)));
+            if (_selected?.Voice.Engine == HelloModelSpeechClient.Engine || (_selected == null && _settings.VoiceEngine == HelloModelSpeechClient.Engine))
+                _selected = _voices.FirstOrDefault(v => v.Voice.Key == _settings.VoiceKey);
+            HelloModelStatus.Text = local.Count == 0 ? UiText.Get("HelloModelNoVoices") : UiText.Get("HelloModelLoaded") + " · " + local.Count;
+            RefreshVoices();
+            UpdateTransport();
+        }
+        catch (Exception ex)
+        {
+            if (_exiting) return;
+            _voices.RemoveAll(v => v.Voice.Engine == HelloModelSpeechClient.Engine);
+            if (_selected?.Voice.Engine == HelloModelSpeechClient.Engine) _selected = null;
+            HelloModelStatus.Text = UiText.Get("HelloModelUnavailable") + " " + ex.Message;
+            RefreshVoices();
+            UpdateTransport();
+        }
+        finally { _refreshingHelloModel = false; if (!_exiting) UpdateTransport(); }
     }
 
     private void RefreshVoices()
     {
         _syncing = true;
         int filter = VoiceFilter.SelectedIndex;
-        VoiceList.ItemsSource = _voices.Where(v => filter != 1 || v.Voice.Engine != "Edge").Where(v => filter != 2 || v.Voice.Engine == "Edge").ToList();
+        VoiceList.ItemsSource = _voices.Where(v => filter != 1 || v.Voice.Engine != "Edge").Where(v => filter != 2 || v.Voice.Engine == "Edge").Where(v => filter != 3 || v.Voice.Engine == HelloModelSpeechClient.Engine).ToList();
         string query = VoiceSearch.Text.Trim();
         LibraryList.ItemsSource = _voices.Where(v => (v.Display + " " + v.Subtitle + " " + v.Voice.Name).Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
         VoiceList.SelectedItem = _selected;
@@ -462,13 +510,13 @@ public partial class MainWindow : Window
     private void VoiceChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_syncing) return;
-        if (_busy) { RefreshVoices(); return; }
+        if (_busy || _refreshingHelloModel) { RefreshVoices(); return; }
         if (VoiceList.SelectedItem is VoiceChoice voice) SelectVoice(voice);
     }
     private void LibraryVoiceChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_syncing) return;
-        if (_busy) { RefreshVoices(); return; }
+        if (_busy || _refreshingHelloModel) { RefreshVoices(); return; }
         if (LibraryList.SelectedItem is VoiceChoice voice) SelectVoice(voice);
     }
     private void SelectVoice(VoiceChoice voice)
@@ -614,6 +662,6 @@ public partial class MainWindow : Window
     {
         public override string ToString() => Display + " · " + Subtitle;
         public string Display => Voice.Name.Replace("Microsoft ", "").Replace(" Desktop", "").Replace(" Neural", "").Replace("Neural", "").Replace(Voice.Culture + "-", "");
-        public string Subtitle => Voice.Culture + "  ·  " + (Voice.Engine == "Edge" ? "Edge " + UiText.Get("Online") : UiText.Get("Local") + " / " + Voice.Engine);
+        public string Subtitle => Voice.Culture + "  ·  " + (Voice.Engine == HelloModelSpeechClient.Engine ? "HelloModel / " + Voice.ModelId : Voice.Engine == "Edge" ? "Edge " + UiText.Get("Online") : UiText.Get("Local") + " / " + Voice.Engine);
     }
 }

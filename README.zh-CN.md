@@ -98,3 +98,7 @@ $test.ExitCode
 ```
 
 详见 [使用说明](docs/usage.md)、[开发说明](docs/development.md)、[发布说明](docs/release.md) 和 [隐私说明](docs/privacy.md)。项目采用 [MIT License](LICENSE)。
+
+## HelloModel 本地 AI 语音
+
+在 HelloModel 中加载语音合成模型（如 Qwen3-TTS-12Hz-1.7B-Base），再到 SpeakFlow 设置中的 HelloModel 区域刷新音色。默认连接本机 http://127.0.0.1:8080/v1，模型 ID 留空可自动发现已加载的语音模型。若本机要求 API Key，请填入 HelloModel 的推理密钥（仅保留在当前会话，不写入配置）。朗读工作台可筛选并选择 HelloModel 音色，继续使用原有的快捷键、剪贴板、试听、变速和 WAV 导出。失败时不自动回退到在线语音。

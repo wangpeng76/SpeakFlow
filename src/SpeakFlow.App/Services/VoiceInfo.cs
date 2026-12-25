@@ -2,6 +2,8 @@ namespace SpeakFlow.Services;
 
 public sealed record VoiceInfo(string Key, string Name, string Engine, string Culture, string Gender, string Id)
 {
+    public string? ModelId { get; init; }
+    public bool IsDefault { get; init; }
     public string DisplayName => Engine switch
     {
         "Edge" => $"{EdgeFriendlyName} ({Culture}, Edge在线)",
