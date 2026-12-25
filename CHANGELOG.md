@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.0 - 2026-12-25 (preview)
+
+- Added HelloModel loopback-only local TTS, dynamic model and voice discovery, and session-only API authentication.
+- Preserved Edge, SAPI, OneCore, clipboard/selection reading, playback speed and WAV export.
+- Verified Qwen3-TTS-12Hz-1.7B-Base Q8_0 with its audio projection: five voices, Chinese/English generation and desktop export. 18 checks passed; subjective listening and clean-profile installation still pending.
+- Standalone SpeakFlow preview; no changes to the HelloModel application center.
+
 ## 3.0.0 - 2026-09-06
 
 - Separated fixed incremental SDK caches from source, made development builds non-publishing, and added protected fixed test directories and a read-only legacy-artifact inventory (2026-10-13).
