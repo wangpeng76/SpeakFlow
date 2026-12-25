@@ -40,7 +40,7 @@ VoiceSelect|选择声音|選擇聲音|Choose a voice|音声を選ぶ
 AllVoices|全部语音|全部語音|All voices|すべての音声
 LocalVoices|本机 · 离线|本機 · 離線|Local · offline|ローカル・オフライン
 HelloModelVoices|第三方模型|第三方模型|Third-party models|外部モデル
-HelloModelConnection|第三方模型接入 · HelloModel|第三方模型接入 · HelloModel|Third-party model connection · HelloModel|外部モデル接続 · HelloModel
+HelloModelConnection|第三方模型接入|第三方模型接入|Third-party model connection|外部モデル接続
 HelloModelHint|支持本机、局域网及 Tailscale。远程连接须填写推理 API Key；普通 HTTP 局域网仅建议用于可信网络。文字只发送至所选 HelloModel，不会自动切换在线语音。|支援本機、區域網路及 Tailscale。遠端連線需要推理 API Key，HTTP 僅適用於受信任網路。不會自動切換線上語音。|Supports loopback, private LAN and Tailscale. Remote connections require an inference API key. Use HTTP only on trusted networks. No online fallback.|ローカル、LAN、Tailscale に対応。リモート接続には API キーが必要です。オンライン音声には自動切替しません。
 HelloModelUrl|HelloModel API 地址|HelloModel API 位址|HelloModel API URL|HelloModel API URL
 HelloModelModel|模型 ID（留空自动识别已加载模型）|模型 ID（留空自動辨識已載入模型）|Model ID (blank to discover loaded models)|モデルID（空欄で自動検出）

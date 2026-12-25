@@ -143,6 +143,50 @@ internal static class SelfTests
             }
             finally { window.PrepareExit(); window.Close(); }
         });
+        Check("voice library filtering, compact inputs and localized third-party heading", () =>
+        {
+            var window = new MainWindow();
+            try
+            {
+                var choiceType = typeof(MainWindow).GetNestedType("VoiceChoice", BindingFlags.NonPublic)!;
+                var voicesField = typeof(MainWindow).GetField("_voices", BindingFlags.NonPublic | BindingFlags.Instance)!;
+                var choices = (System.Collections.IList)voicesField.GetValue(window)!;
+                foreach (var voice in new[]
+                {
+                    new VoiceInfo("local", "Local Alpha", "SAPI", "en-US", "Male", "local"),
+                    new VoiceInfo("edge", "Edge Bravo", "Edge", "en-US", "Female", "edge"),
+                    new VoiceInfo("third", "Third Alpha", HelloModelSpeechClient.Engine, "zh-CN", "Male", "third")
+                })
+                    choices.Add(Activator.CreateInstance(choiceType, voice)!);
+                window.LibraryFilter.SelectedIndex = 3;
+                if (window.LibraryList.Items.Count != 1 || window.VoiceList.Items.Count != 3)
+                    throw new Exception("Library and studio filters are not independent.");
+                window.VoiceSearch.Text = "Bravo";
+                if (window.LibraryList.Items.Count != 0) throw new Exception("Search and category filters must intersect.");
+                window.LibraryFilter.SelectedIndex = 2;
+                if (window.LibraryList.Items.Count != 1) throw new Exception("Edge category and search failed.");
+                window.VoiceSearch.Text = "";
+                window.LibraryFilter.SelectedIndex = 0;
+                if (window.LibraryList.Items.Count != 3) throw new Exception("All voices filter failed.");
+                window.VoiceFilter.SelectedIndex = 1;
+                if (window.VoiceList.Items.Count != 1 || window.LibraryList.Items.Count != 3)
+                    throw new Exception("Studio filter changed the library.");
+                if (window.VoiceSearch.MinHeight != window.LibraryFilter.MinHeight ||
+                    window.HelloModelKeyBox.MinHeight != window.VoiceSearch.MinHeight ||
+                    window.VoiceSearch.Padding.Left != window.HelloModelKeyBox.Padding.Left)
+                    throw new Exception("Compact form controls do not align.");
+                if (window.Editor.VerticalContentAlignment != VerticalAlignment.Stretch)
+                    throw new Exception("Multiline editor must retain its full height.");
+                foreach (string language in new[] { "zh-CN", "zh-TW", "en-US", "ja-JP" })
+                {
+                    UiText.Apply(language);
+                    if (UiText.Get("HelloModelConnection").Contains("HelloModel", StringComparison.OrdinalIgnoreCase))
+                        throw new Exception("Third-party connection heading still contains HelloModel.");
+                }
+                UiText.Apply("zh-CN");
+            }
+            finally { window.PrepareExit(); window.Close(); }
+        });
         Check("desktop chrome uses compact controls and no duplicate tray action", () =>
         {
             var window = new MainWindow();

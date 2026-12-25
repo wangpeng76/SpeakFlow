@@ -49,7 +49,7 @@ public partial class MainWindow : Window
         PlaybackSpeedChoice.SelectedValue = _settings.PlaybackSpeed;
         UiText.Apply("zh-CN");
         ReadNav.IsChecked = true;
-        VoiceFilter.SelectedIndex = 0;
+        VoiceFilter.SelectedIndex = LibraryFilter.SelectedIndex = 0;
         _player.Ended += (_, _) => _playback?.TrySetResult();
         _player.Failed += error => _playback?.TrySetException(error);
     }
@@ -443,8 +443,8 @@ public partial class MainWindow : Window
         PlayButton.Style = (Style)FindResource(_busy ? "Danger" : "Primary");
         PlayButtonContent.Visibility = _busy ? Visibility.Collapsed : Visibility.Visible;
         StopButtonContent.Visibility = _busy ? Visibility.Visible : Visibility.Collapsed;
-        HelloModelRefreshButton.IsEnabled = !_busy && !_refreshingHelloModel; VoiceList.IsEnabled = LibraryList.IsEnabled = VoiceFilter.IsEnabled = true;
-        VoiceList.IsHitTestVisible = LibraryList.IsHitTestVisible = VoiceFilter.IsHitTestVisible = !_busy;
+        HelloModelRefreshButton.IsEnabled = !_busy && !_refreshingHelloModel; VoiceList.IsEnabled = LibraryList.IsEnabled = VoiceFilter.IsEnabled = LibraryFilter.IsEnabled = true;
+        VoiceList.IsHitTestVisible = LibraryList.IsHitTestVisible = VoiceFilter.IsHitTestVisible = LibraryFilter.IsHitTestVisible = VoiceSearch.IsHitTestVisible = !_busy;
         BusyBar.Visibility = _busy && _statusKey != "Playing" ? Visibility.Visible : Visibility.Collapsed;
         if (hasVoice) CurrentVoiceText.Text = _selected!.Display + "  ·  " + UiText.Get(_selected.Voice.Engine == HelloModelSpeechClient.Engine ? "HelloModelVoices" : _selected.Voice.Engine == "Edge" ? "Online" : "Local");
     }
@@ -490,22 +490,30 @@ public partial class MainWindow : Window
         finally { _refreshingHelloModel = false; if (!_exiting) UpdateTransport(); }
     }
 
+    private static bool MatchesVoiceFilter(VoiceChoice voice, int filter) => filter switch
+    {
+        1 => voice.Voice.Engine is "SAPI" or "OneCore",
+        2 => voice.Voice.Engine == "Edge",
+        3 => voice.Voice.Engine == HelloModelSpeechClient.Engine,
+        _ => true
+    };
+
     private void RefreshVoices()
     {
         _syncing = true;
         int filter = VoiceFilter.SelectedIndex;
-        VoiceList.ItemsSource = _voices.Where(v => filter != 1 || v.Voice.Engine is "SAPI" or "OneCore").Where(v => filter != 2 || v.Voice.Engine == "Edge").Where(v => filter != 3 || v.Voice.Engine == HelloModelSpeechClient.Engine).ToList();
+        VoiceList.ItemsSource = _voices.Where(v => MatchesVoiceFilter(v, filter)).ToList();
         string query = VoiceSearch.Text.Trim();
-        LibraryList.ItemsSource = _voices.Where(v => (v.Display + " " + v.Subtitle + " " + v.Voice.Name).Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+        LibraryList.ItemsSource = _voices.Where(v => MatchesVoiceFilter(v, LibraryFilter.SelectedIndex)).Where(v => (v.Display + " " + v.Subtitle + " " + v.Voice.Name).Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
         VoiceList.SelectedItem = _selected;
         LibraryList.SelectedItem = _selected;
         _syncing = false;
     }
-    private void FilterChanged(object sender, SelectionChangedEventArgs e) { if (VoiceList != null && VoiceSearch != null) RefreshVoices(); }
+    private void FilterChanged(object sender, SelectionChangedEventArgs e) { if (VoiceList != null && VoiceSearch != null && LibraryFilter != null && LibraryList != null) RefreshVoices(); }
     private void SearchChanged(object sender, TextChangedEventArgs e)
     {
         if (SearchPlaceholder != null) SearchPlaceholder.Visibility = VoiceSearch.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (LibraryList != null) RefreshVoices();
+        if (LibraryList != null && LibraryFilter != null) RefreshVoices();
     }
     private void VoiceChanged(object sender, SelectionChangedEventArgs e)
     {
